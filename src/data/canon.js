@@ -1861,7 +1861,7 @@ export const terras = {
   vigorTexto: 'O Vigor sobe com um Cultivador de Estufa ou um Cristal Branco enterrado, e cai com eventos como a Colheita Cristalina.',
   construcoes: [
     ['Oficina', 'Produções 20% mais rápidas (soma com o Mago Artífice)', 'Ferreiro, Engenheiro', '2.000'],
-    ['Loja', 'Vende a jogadores e NPCs sem intermediário; +10% no preço de venda', 'Mercador, qualquer um', '2.500'],
+    ['Loja', 'Vende aos mercadores com +10% (/loja vender no post da terra) e a jogadores pelo /negociar', 'Mercador, qualquer um', '2.500'],
     ['Estufa', 'Produz 2 Rações e 2 Ervas medicinais por semana (Estufa de Mana: +1 Erva rara; com Cultivador: +1 Erva medicinal)', 'Cultivador, Boticário', '3.000'],
     ['Laboratório', 'Pesquisa e refino de Cristais', 'Lapidador, Engenheiro', '5.000'],
     ['Consultório', 'Cirurgias e tratamento cobrado; cura 1 turno mais rápido', 'Médico', '4.000'],
@@ -1893,7 +1893,7 @@ export const economia = {
   comercio: [
     ['Com NPC', 'Compra pelo preço de mercado e vende por metade.'],
     ['Entre jogadores', 'Livre, pelo bot, com o preço que combinarem. A venda paga o Dízimo.'],
-    ['Loja própria', 'Uma Loja na própria terra vende a NPCs pelo preço cheio + 10%.'],
+    ['Loja própria', 'Uma Loja na própria terra vende aos mercadores com +10% sobre a venda normal (metade do preço, menos o Dízimo). No bot: /loja vender dentro do post da terra, ou /mercado vender.'],
   ],
   regioes: [
     ['Os Veios', '×0,8', '×1,5', '×1,3'],

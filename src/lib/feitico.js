@@ -3,7 +3,7 @@
 // fórum do Conselho Mágico com Aprovar e Recusar. Contrato no bot: functions/portal/escrita.ts e pedidos-feitico.ts.
 import { Binary, ObjectId } from 'mongodb';
 
-import { LIMITES, MAX_IMAGEM, POR_DIA, custoDe, tipoImagem, txt } from './feitico-regras.js';
+import { LIMITES, MAX_IMAGEM, POR_DIA, custoDe, limitesDe, limparCorpo, tamanhoDe, tipoImagem, txt } from './feitico-regras.js';
 export { LIMITES, MAX_IMAGEM, POR_DIA, custoDe, tipoImagem };
 
 /** @typedef {import('./feitico-regras.js').Escrita} Escrita */
@@ -16,12 +16,17 @@ export { LIMITES, MAX_IMAGEM, POR_DIA, custoDe, tipoImagem };
 export function validarPedido(corpo, e) {
   if (!e) return { erro: 'A sua ficha ainda não tem o Grimório no site. Use /site no Discord e tente de novo.' };
   if (!e.pode) return { erro: e.motivo || 'Esta ficha não escreve feitiços agora.' };
-  const L = { ...LIMITES, ...(e.limites ?? {}) };
+  const L = limitesDe(e);
+  let corpoBruto = corpo.corpo;
+  if (typeof corpoBruto === 'string') { try { corpoBruto = JSON.parse(corpoBruto); } catch { corpoBruto = null; } }
+  // bot antigo (sem `limites.corpo`) não guarda os tópicos: nada de corpo, para não sumir texto calado
+  const corpoLimpo = L.corpo ? limparCorpo(corpoBruto, L.corpo) : null;
   const d = {
     nome: txt(corpo.nome, L.nome), tipo: txt(corpo.tipo, 40), funcao: txt(corpo.funcao, 40), funcao2: txt(corpo.funcao2, 40) || null,
     sustentado: corpo.sustentado === true || corpo.sustentado === 'on' || corpo.sustentado === '1',
     encantamento: txt(corpo.encantamento, L.encantamento) || null, efeito: txt(corpo.efeito, L.efeito),
     duracao: txt(corpo.duracao, L.duracao) || null, alcance: txt(corpo.alcance, L.alcance) || null,
+    ...(corpoLimpo ? { corpo: corpoLimpo } : {}),
   };
   if (!d.nome) return { erro: 'O feitiço precisa de um nome.' };
   const tipo = e.tipos.find((t) => t.nome === d.tipo);
@@ -35,7 +40,8 @@ export function validarPedido(corpo, e) {
   if (!d.funcao) return { erro: 'Escolha a Função do feitiço.' };
   if (d.funcao2 && !e.costurado) return { erro: 'Só o Grimório Costurado tem duas Funções por feitiço.' };
   if (d.funcao2 && d.funcao2 === d.funcao) return { erro: 'As duas Funções precisam ser diferentes.' };
-  if (d.efeito.length < L.efeitoMin) return { erro: `Descreva melhor o efeito (${L.efeitoMin} caracteres ou mais).` };
+  if (d.efeito.length < L.efeitoMin) return { erro: `Descreva melhor a essência (${L.efeitoMin} caracteres ou mais).` };
+  if (L.corpo && tamanhoDe(d.efeito, d.corpo ?? null) > L.corpo.total) return { erro: `O feitiço passou de ${L.corpo.total.toLocaleString('pt-BR')} caracteres somando tudo. Corte um pouco.` };
   return { dados: d };
 }
 

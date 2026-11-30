@@ -1,0 +1,115 @@
+/* ===================================================================
+   /grimorio · o Grimório aberto para ler
+   O mesmo papel e o mesmo vermelho (--c, a cor do jogador) da /ficha e do /feitico.
+   À margem, as páginas (os outros feitiços) e o índice dos tópicos; na folha,
+   a ficha do feitiço, a essência, os tópicos e as Limitações.
+   =================================================================== */
+.gl {
+  --c: #ff3b2e; --c-e: color-mix(in srgb, var(--c) 72%, #000); --c-cl: color-mix(in srgb, var(--c) 70%, #fff);
+  --papel: #ece4d3; --tinta: #1a1715; --tinta-2: #5a4c3e; --tinta-3: #6b5d4e; --apagado: #a99a88; --linha: rgba(26, 23, 21, 0.18);
+  --f-cinzel: 'Cinzel', 'Times New Roman', serif; --f-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --papel-tex: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.6' numOctaves='4'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .35 0 0 0 0 .2 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E");
+  display: grid; justify-items: center; isolation: isolate; overflow-x: clip;
+  padding: calc(var(--hdr, 72px) + 30px) max(16px, env(safe-area-inset-right, 0px)) 110px max(16px, env(safe-area-inset-left, 0px));
+  background: radial-gradient(ellipse at 50% 20%, #1c1716 0, transparent 70%);
+}
+.gl .fc-aviso { width: min(1180px, 100%); margin: 0 0 32px; }
+.gl-mono { font-family: var(--f-mono); font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; margin: 0; }
+
+/* topo */
+.gl-topo { width: min(1180px, 100%); display: grid; gap: 6px; margin-bottom: 30px; }
+.gl-volta { justify-self: start; display: inline-flex; align-items: center; gap: 8px; font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--apagado); text-decoration: none; }
+.gl-volta svg { rotate: 180deg; }
+.gl-volta:hover { color: var(--c-cl); }
+.gl-topo > .gl-mono { color: var(--c-cl); margin-top: 16px; }
+.gl-h1 { margin: 0; font-family: var(--f-display); font-weight: 900; font-size: clamp(44px, 6.5vw, 84px); line-height: 0.9; color: var(--bone, #ece6d9); overflow-wrap: anywhere; }
+.gl-h1 span { font-family: var(--f-cinzel); font-weight: 600; font-size: 0.36em; letter-spacing: 0.08em; color: var(--apagado); vertical-align: 0.5em; }
+
+/* livro: margem + folha */
+.gl-livro { width: min(1180px, 100%); display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 26px; align-items: start; }
+.gl-marg { position: sticky; top: calc(var(--hdr, 72px) + 16px); max-height: calc(100vh - var(--hdr, 72px) - 32px); overflow-y: auto; scrollbar-width: thin; display: grid; gap: 10px; padding-right: 4px; }
+.gl-marg > .gl-mono { color: var(--apagado); }
+.gl-pags { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 4px; }
+.gl-pags a, .gl-pags__l { display: grid; grid-template-columns: 30px 1fr; gap: 0 10px; padding: 9px 12px 9px 8px; border: 1px solid rgba(236, 228, 211, 0.16); color: var(--bone, #ece6d9); text-decoration: none; transition: border-color 0.2s, background 0.2s, transform 0.25s var(--ease, ease); }
+.gl-pags b { grid-row: span 2; font-family: var(--f-cinzel); font-size: 14px; color: var(--apagado); align-self: center; }
+.gl-pags span { font-family: var(--f-display); font-weight: 700; font-size: 19px; line-height: 1.05; overflow-wrap: anywhere; }
+.gl-pags small { font-family: var(--f-mono); font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--apagado); }
+@media (hover: hover) { .gl-pags a:hover { border-color: var(--c); transform: translateX(3px); } }
+.gl-pags a:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; }
+.gl-pags .is-aqui .gl-pags__l { background: var(--papel); color: var(--tinta); border-color: var(--papel); box-shadow: inset 4px 0 0 var(--c); }
+.gl-pags .is-aqui b, .gl-pags .is-aqui small { color: var(--tinta-3); }
+.gl-ind { background: var(--papel); padding: 14px 14px 10px; color: var(--tinta); font-size: 14px; }
+.gl-ind .fx-indice { margin: 0; }
+.gl-escrever { justify-self: start; display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; font-family: var(--f-mono); font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--c-cl); text-decoration: none; border-bottom: 1px solid currentColor; padding-bottom: 2px; }
+
+/* a folha */
+.gl-folha { position: relative; background: var(--papel); color: var(--tinta); padding: 44px clamp(22px, 5vw, 64px) 40px; border-radius: 3px; box-shadow: 0 40px 60px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(120, 90, 50, 0.25); min-width: 0; animation: gl-vira 0.6s var(--ease, ease) both; transform-origin: left center; }
+.gl-folha::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0.55; border-radius: inherit; background: radial-gradient(ellipse at 30% 20%, transparent 40%, rgba(120, 90, 50, 0.18)), var(--papel-tex); }
+.gl-folha > * { position: relative; }
+@keyframes gl-vira { from { transform: perspective(2200px) rotateY(-14deg); opacity: 0; } }
+.gl-num { display: flex; justify-content: space-between; gap: 12px; color: var(--tinta-3); margin-bottom: 16px; }
+.gl-nome { margin: 0; font-family: var(--f-display); font-weight: 900; font-size: clamp(44px, 6vw, 80px); line-height: 0.9; text-wrap: balance; overflow-wrap: anywhere; position: relative; display: inline-block; }
+.gl-nome::after { content: ''; position: absolute; left: -1%; right: -4%; bottom: 0.06em; height: 0.14em; background: var(--c); z-index: -1; transform: skewX(-18deg); transform-origin: left; animation: gl-corte 0.8s 0.25s var(--ease, ease) both; }
+@keyframes gl-corte { from { transform: skewX(-18deg) scaleX(0); } }
+.gl-origem { margin: 10px 0 0; font-family: var(--f-mono); font-size: 13px; letter-spacing: 0.12em; color: var(--tinta-2); }
+.gl-enc { margin: 12px 0 0; font-style: italic; color: var(--tinta-2); }
+.gl-cit { margin: 22px 0 0; padding: 4px 0 4px 22px; border-left: 3px solid var(--c); max-width: 64ch; font-size: 17px; line-height: 1.65; font-style: italic; color: var(--tinta-2); }
+.gl-sem { margin: 26px 0; padding: 14px 16px; background: rgba(26, 23, 21, 0.06); color: var(--tinta-2); }
+
+/* cabeça: ilustração + ficha do feitiço */
+.gl-cabeca { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 26px; margin: 30px 0 0; align-items: start; }
+.gl-ilus { position: relative; aspect-ratio: 1; display: grid; place-items: center; border: 2px solid var(--tinta); outline: 1px solid var(--tinta); outline-offset: 4px; background: radial-gradient(circle at 50% 50%, var(--c) 0 46%, transparent 47%); }
+.gl-ilus.tem-img { background: var(--tinta); }
+.gl-ilus img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.gl-ilus span { font-family: var(--f-kanji); font-weight: 800; font-size: 96px; line-height: 1; color: rgba(30, 6, 4, 0.82); }
+.gl-ficha { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 2px solid var(--tinta); }
+.gl-ficha div { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--linha); min-width: 0; }
+.gl-ficha div:nth-child(odd) { padding-right: 16px; }
+.gl-ficha .is-larga { grid-column: 1 / -1; }
+.gl-ficha dt { font-family: var(--f-mono); font-size: 9px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--tinta-3); }
+.gl-ficha dd { margin: 3px 0 0; font-family: var(--f-cinzel); font-weight: 700; font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; }
+.gl-ficha dd small { display: block; font-family: var(--f-mono); font-weight: 400; font-size: 9.5px; letter-spacing: 0.08em; color: var(--tinta-3); margin-top: 2px; }
+.gl-ficha .is-mana dd { font-family: var(--f-display); font-size: 30px; line-height: 1; color: var(--c-e); }
+.gl-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 18px 0 0; }
+.gl-tags span { font-family: var(--f-mono); font-size: 10.5px; letter-spacing: 0.06em; padding: 3px 10px; background: rgba(26, 23, 21, 0.08); }
+.gl-tags span::before { content: '#'; color: var(--c-e); margin-right: 2px; }
+.gl-tags small { margin-left: auto; font-family: var(--f-mono); font-size: 9.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--tinta-3); }
+
+/* essência com capitular, depois os tópicos */
+.gl-ess { margin-top: 30px; padding-top: 18px; border-top: 2px solid var(--tinta); font-size: 16.5px; }
+.gl-ess > .fx-mono { margin-bottom: 12px; color: var(--c-e); }
+.gl-ess > p:nth-child(2)::first-letter { font-family: var(--f-display); font-size: 3.1em; float: left; line-height: 0.85; margin: 6px 8px 0 0; color: var(--c-e); }
+.gl-corpo { margin-top: 16px; }
+
+/* virar a página */
+.gl-vira { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 40px; padding-top: 18px; border-top: 2px solid var(--tinta); }
+.gl-vira a { display: grid; gap: 3px; padding: 12px 14px; border: 1.5px solid var(--tinta); color: var(--tinta); text-decoration: none; transition: background 0.2s, color 0.2s; }
+.gl-vira .is-prox { text-align: right; }
+.gl-vira small { font-family: var(--f-mono); font-size: 9.5px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--tinta-3); }
+.gl-vira b { font-family: var(--f-display); font-size: 22px; line-height: 1; overflow-wrap: anywhere; }
+@media (hover: hover) { .gl-vira a:hover { background: var(--tinta); color: var(--papel); } .gl-vira a:hover small { color: var(--c-cl); } }
+.gl-vira a:focus-visible { outline: 2px solid var(--c); outline-offset: 3px; }
+
+/* vazio */
+.gl-vazio { width: min(640px, 100%); display: grid; justify-items: center; gap: 10px; text-align: center; padding: 50px 24px; background: var(--papel); color: var(--tinta); }
+.gl-vazio > span { font-family: var(--f-kanji); font-weight: 800; font-size: 72px; line-height: 1; color: var(--c-e); }
+.gl-vazio h2 { margin: 0; font-family: var(--f-display); font-size: 36px; line-height: 1; }
+.gl-vazio p { margin: 0 0 10px; color: var(--tinta-2); }
+
+@media (max-width: 960px) {
+  .gl-livro { grid-template-columns: 1fr; }
+  .gl-marg { position: relative; top: 0; max-height: none; overflow: visible; order: 2; }
+  .gl-cabeca { grid-template-columns: 160px minmax(0, 1fr); gap: 18px; }
+  .gl-ilus span { font-size: 70px; }
+}
+@media (max-width: 560px) {
+  .gl-folha { padding: 30px 18px 28px; }
+  .gl-cabeca { grid-template-columns: 1fr; }
+  .gl-ilus { width: min(220px, 70%); justify-self: center; }
+  .gl-ficha { grid-template-columns: 1fr 1fr; }
+  .gl-vira { grid-template-columns: 1fr; }
+  .gl-vira .is-prox { text-align: left; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gl *, .gl *::before, .gl *::after { animation: none !important; transition: none !important; }
+}

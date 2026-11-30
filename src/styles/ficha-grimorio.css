@@ -115,6 +115,12 @@
 .gv-ft__il::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(-60deg, color-mix(in srgb, var(--c) 18%, transparent) 0 1px, transparent 1px 7px); }
 .gv-ft__il img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
 .gv-ft h4 { margin: 4px 0 0; font-family: var(--f-display); font-size: 23px; line-height: 1; }
+.gv-ft h4 a { color: inherit; text-decoration: none; }
+.gv-ft h4 a::after { content: ''; position: absolute; inset: 0; }
+.gv-ft.is-lida { cursor: pointer; }
+@media (hover: hover) { .gv-ft.is-lida:hover { border-color: var(--c-e); transform: translateY(-2px); } .gv-ft.is-lida:hover h4 { color: var(--c-e); } }
+.gv-ft h4 a:focus-visible { outline: 2px solid var(--c); outline-offset: 4px; }
+.gv-links { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 0; }
 .gv-ft .gv-mono { font-size: 9px; color: var(--tinta-3); }
 .gv-ft.is-branca { border-style: dashed; display: grid; place-content: center; text-align: center; min-height: 120px; color: var(--apagado); background: none; }
 .gv-ft.is-branca b { font-family: var(--f-display); font-size: 20px; }

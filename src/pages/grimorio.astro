@@ -1,0 +1,136 @@
+---
+// /grimorio · o Grimório aberto para ler: uma página por feitiço aprovado, com o índice dos tópicos à margem,
+// a ficha do feitiço (magia, aplicação, Tipo, Função, custo no Estágio de hoje), a essência, os tópicos e as Limitações.
+// A tabela de Estágio marca a linha de hoje do dono. Os dados vêm do bot (fichasWeb.feiticos[].texto).
+// Só o dono vê o próprio Grimório (o kit de luta de cada um não fica público).
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import Aviso from '../components/portal/Aviso.astro';
+import { lerSessao } from '../lib/sessao.js';
+import { carregarFicha, imagemUrl } from '../lib/ficha.js';
+import { custoDe, htmlCorpo, htmlDoTexto, htmlIndice } from '../lib/feitico-regras.js';
+import '../styles/feitico-texto.css';
+import '../styles/grimorio-leitura.css';
+export const prerender = false;
+
+const sessao = lerSessao(Astro.cookies);
+const { estado, ficha: f, aviso } = await carregarFicha(sessao);
+Astro.response.headers.set('cache-control', 'private, no-store');
+const exemplo = estado !== 'ok';
+const cor = /^#[0-9a-f]{6}$/i.test(f.cor ?? '') ? f.cor : '#ff3b2e';
+const lista = f.feiticos ?? [];
+const pedido = Astro.url.searchParams.get('p');
+let i = Math.max(0, lista.findIndex((x) => x.texto?.id === pedido));
+if (!pedido) i = Math.max(0, lista.findIndex((x) => x.texto));
+const fe = lista[i] ?? null;
+const t = fe?.texto ?? null;
+const c = t?.corpo ?? null;
+const custo = t && f.escrita?.custo ? custoDe(f.escrita.custo, fe.tipo, t.funcoes) : null;
+const img = imagemUrl(fe?.imagem);
+const ant = i > 0 ? lista[i - 1] : null;
+const prox = i < lista.length - 1 ? lista[i + 1] : null;
+const link = (x) => (x?.texto?.id ? `/grimorio/?p=${encodeURIComponent(x.texto.id)}` : null);
+const num = (x, k) => String(x?.texto?.pagina ?? k + 1).padStart(2, '0');
+const TIPO_K = { Externalizado: '放', 'Reforço Corporal': '纏', 'Criação': '創', 'Conjuração': '召' };
+const MAESTRIA = ['Recém-escrito', 'Familiar', 'Dominado', 'Mestre'];
+const fmtData = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Sao_Paulo' });
+const titulo = fe ? `${fe.nome} · Grimório` : 'Grimório';
+---
+<Base title={titulo} slug="grimorio" aba="ficha" description="Leia os feitiços do seu Grimório: tópicos, tabela por Estágio e Limitações.">
+  <div class="gl" style={`--c:${cor}`}>
+    <Aviso estado={exemplo ? estado : null} aviso={aviso} logado={Boolean(sessao)} volta="/grimorio/" />
+
+    <header class="gl-topo">
+      <a class="gl-volta" href="/ficha/#feiticos"><Icon name="seta" size={13} /> Voltar à ficha</a>
+      <p class="gl-mono">Grimório {f.grimorio} · {f.magia} · {lista.length} {lista.length === 1 ? 'página escrita' : 'páginas escritas'}</p>
+      <h1 class="gl-h1">{f.nome}{f.sobrenome && <span> {f.sobrenome}</span>}</h1>
+    </header>
+
+    {!fe ? (
+      <section class="gl-vazio">
+        <span aria-hidden="true">白</span>
+        <h2>O Grimório ainda está em branco</h2>
+        <p>Quando o Conselho aprovar o seu primeiro feitiço, ele aparece aqui para ler.</p>
+        <a class="btn btn--solid" href="/feitico/">Escrever feitiço</a>
+      </section>
+    ) : (
+      <div class="gl-livro">
+        <!-- margem: as páginas do Grimório e os tópicos desta -->
+        <aside class="gl-marg" aria-label="Páginas e tópicos">
+          <p class="gl-mono">Páginas</p>
+          <ol class="gl-pags">
+            {lista.map((x, k) => (
+              <li class:list={[k === i && 'is-aqui']}>
+                {link(x) && k !== i ? (
+                  <a href={link(x)}><b>{num(x, k)}</b><span>{x.nome}</span><small>{x.tipo}</small></a>
+                ) : (
+                  <span class="gl-pags__l" aria-current={k === i ? 'page' : undefined}><b>{num(x, k)}</b><span>{x.nome}</span><small>{x.tipo}</small></span>
+                )}
+              </li>
+            ))}
+          </ol>
+          {c && <div class="fx gl-ind" set:html={htmlIndice(c, 'tp')} />}
+          <a class="gl-escrever" href="/feitico/"><Icon name="seta" size={12} /> Escrever outro</a>
+        </aside>
+
+        <!-- a página -->
+        <article class="gl-folha" aria-labelledby="gl-nome">
+          <p class="gl-num gl-mono"><span>Página {num(fe, i)}</span><span>{t?.magia ?? f.magia}</span></p>
+          <h2 class="gl-nome" id="gl-nome">{fe.nome}</h2>
+          {c?.origem && <p class="gl-origem">{c.origem}</p>}
+          {t?.encantamento && <p class="gl-enc">“{t.encantamento}”</p>}
+          {c?.citacao && <blockquote class="gl-cit">“{c.citacao}”</blockquote>}
+
+          {!t ? (
+            <p class="gl-sem">O texto deste feitiço ainda não veio do bot. Use <code>/site</code> no Discord e ele aparece aqui.</p>
+          ) : (
+            <>
+              <div class="gl-cabeca">
+                <div class:list={['gl-ilus', img && 'tem-img']}>
+                  {img ? <img src={img} alt="" /> : <span aria-hidden="true">{TIPO_K[fe.tipo] ?? '術'}</span>}
+                </div>
+                <dl class="gl-ficha">
+                  {c?.aplicacao && <div class="is-larga"><dt>Aplicação</dt><dd>{c.aplicacao}</dd></div>}
+                  <div><dt>Tipo</dt><dd>{fe.tipo}</dd></div>
+                  <div><dt>{t.funcoes.length > 1 ? 'Funções' : 'Função'}</dt><dd>{t.funcoes.join(' + ')}{t.sustentado && ' · Sustentado'}</dd></div>
+                  {custo && <div class="is-mana"><dt>Mana hoje</dt><dd>{custo.custo}<small>{f.estagio}º Estágio{custo.desconto ? ` · −${custo.desconto}%` : ''}</small></dd></div>}
+                  <div><dt>Alcance</dt><dd>{t.alcance ?? '—'}</dd></div>
+                  <div><dt>Duração</dt><dd>{t.duracao ?? 'Instantânea'}</dd></div>
+                  <div><dt>Maestria</dt><dd>{MAESTRIA[Math.min(3, t.maestria)]}<small>{Math.min(3, t.maestria)} de 3</small></dd></div>
+                </dl>
+              </div>
+              {(c?.tags?.length || t.aprovadoEm) && (
+                <p class="gl-tags">
+                  {(c?.tags ?? []).map((x) => <span>{x}</span>)}
+                  {t.aprovadoEm && <small>Aprovado em {fmtData.format(new Date(t.aprovadoEm))}</small>}
+                </p>
+              )}
+              <section class="fx gl-ess" aria-label="Essência">
+                <p class="fx-mono">Essência</p>
+                <Fragment set:html={htmlDoTexto(t.efeito, f.estagio)} />
+              </section>
+              {c && <div class="fx gl-corpo" set:html={htmlCorpo(c, { id: 'tp', estagio: f.estagio })} />}
+            </>
+          )}
+
+          <nav class="gl-vira" aria-label="Virar a página">
+            {ant ? <a href={link(ant) ?? undefined} class="is-ant"><small>‹ Página {num(ant, i - 1)}</small><b>{ant.nome}</b></a> : <span />}
+            {prox ? <a href={link(prox) ?? undefined} class="is-prox"><small>Página {num(prox, i + 1)} ›</small><b>{prox.nome}</b></a> : <span />}
+          </nav>
+        </article>
+      </div>
+    )}
+  </div>
+</Base>
+
+<script>
+  // marca no índice da margem o tópico que está na tela
+  const links = [...document.querySelectorAll('.gl-ind a[href^="#"]')];
+  const alvos = links.map((a) => document.getElementById(a.getAttribute('href').slice(1))).filter(Boolean);
+  if (alvos.length && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver((xs) => {
+      for (const x of xs) if (x.isIntersecting) links.forEach((a) => a.classList.toggle('is-aqui', a.getAttribute('href') === `#${x.target.id}`));
+    }, { rootMargin: '-30% 0px -60% 0px' });
+    alvos.forEach((el) => io.observe(el));
+  }
+</script>

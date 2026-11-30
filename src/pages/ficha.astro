@@ -268,16 +268,16 @@ const escada = (n, de, atual, teto) => Array.from({ length: de }, (_, i) => ({ t
             {f.feiticos.map((x) => {
               const fi = imagemUrl(x.imagem);
               return (
-                <li class="gv-ft">
+                <li class:list={['gv-ft', x.texto?.id && 'is-lida']}>
                   <div class="gv-ft__il">{fi ? <img src={fi} alt="" loading="lazy" /> : <span aria-hidden="true">{TIPO_K[x.tipo] ?? '術'}</span>}</div>
                   <span class="gv-mono">{[x.tipo, x.estagio ? `${x.estagio}º Estágio` : null].filter(Boolean).join(' · ')}</span>
-                  <h4>{x.nome}</h4>
+                  <h4>{x.texto?.id ? <a href={`/grimorio/?p=${encodeURIComponent(x.texto.id)}`}>{x.nome}</a> : x.nome}</h4>
                 </li>
               );
             })}
             {Array.from({ length: brancas }, (_, i) => <li class="gv-ft is-branca">{i === 0 ? <a class="gv-ft__escrever" href="/feitico/"><b>Escrever nesta página</b><span class="gv-mono">pelo site, direto ao Conselho</span></a> : <><b>Página em branco</b><span class="gv-mono">ainda não escrita</span></>}</li>)}
           </ul>
-          <a class="gv-link" href="/feitico/">Escrever feitiço <Icon name="seta" size={13} /></a>
+          <p class="gv-links"><a class="gv-link" href="/grimorio/">Ler o Grimório <Icon name="seta" size={13} /></a> <a class="gv-link" href="/feitico/">Escrever feitiço <Icon name="seta" size={13} /></a></p>
         </section>
 
         <!-- IV · corpo -->

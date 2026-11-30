@@ -5,6 +5,9 @@
  * da ficha na coleção `fichasWeb` (um documento por servidor + jogador). O site só lê essa foto,
  * então nunca mostra um número diferente do /ficha. O contrato está abaixo (FichaWeb, versão 1).
  *
+ * @typedef {{ id: string, pagina: number | null, magia: string | null, funcoes: string[], sustentado: boolean, maestria: number,
+ *   encantamento: string | null, efeito: string, duracao: string | null, alcance: string | null,
+ *   corpo: import('./feitico-regras.js').Corpo | null, aprovadoEm: string | null }} FeiticoTexto
  * @typedef {{ nome: string, indice: number, teto: number, acrescimos: number, treino: { feitos: number, precisa: number | null } }} FisicoWeb
  * @typedef {{
  *   versao: 1, guildId: string, userId: string, atualizadoEm: string, numero?: number,
@@ -18,7 +21,7 @@
  *   moedas: { yuls: number, meritos: number, antimeritos: number, cristais: { branco: number, negro: number, dourado: number } },
  *   trilha: { versao?: 2, pontos: number, gastos: number, livres: number, feitos?: number, nos: string[] },  // versao 2 = o bot já usa as árvores v2 (ids "classe.ramo.no")
  *   conhecimentos: string[], tracos: string[], tecnicas: string[],
- *   feiticos: { nome: string, tipo?: string, estagio?: number, imagem?: string | null }[],
+ *   feiticos: { nome: string, tipo?: string, estagio?: number, imagem?: string | null, texto?: FeiticoTexto }[],
  *   historia: { vidaPassada?: string, renascimento?: string, personalidade?: string },
  *   // opcionais (o site mostra o que vier; sem eles, mostra o padrão da ficha do bot)
  *   profissao?: string | null, riqueza?: string, racasHibrido?: string[], feiticosTotal?: number,
@@ -51,7 +54,23 @@ export const fichaExemplo = {
   tracos: ['Presença Impactante', 'Sangue Frio'],
   tecnicas: ['Percepção de Mana', 'Pele de Mana', 'Respiração de Mana'],
   feiticos: [
-    { nome: 'Lança Carmesim', tipo: 'Ataque', estagio: 6 },
+    {
+      nome: 'Lança Carmesim', tipo: 'Externalizado', estagio: 6,
+      texto: {
+        id: 'exemplo-lanca', pagina: 1, magia: 'Sangue', funcoes: ['Ataque'], sustentado: false, maestria: 2,
+        encantamento: 'Que o meu sangue lembre o caminho.', duracao: 'Instantânea', alcance: 'Até 30 m', aprovadoEm: '2026-11-20T18:00:00.000Z',
+        efeito: 'O Marcado abre um corte na palma e endurece o sangue que escorre numa lança fina, que sai disparada contra um alvo que ele esteja vendo. A lança usa o Poder Mágico com todos os Acréscimos e atravessa armaduras leves.\n\nO sangue que vira lança não volta para o corpo: cada uso custa um pouco de Vigor além da Mana.',
+        corpo: {
+          origem: '血槍 — Kessō', citacao: 'Toda ferida é uma porta. Eu só escolho quem passa por ela.', aplicacao: 'Projétil de sangue endurecido',
+          tags: ['sangue', 'perfuração', 'projétil'],
+          topicos: [
+            { titulo: 'A lança', texto: 'A lança tem a grossura de um dedo e o comprimento de um braço. Ela segue em linha reta e não faz curva: se o alvo sair da frente, a lança passa e se desfaz no primeiro obstáculo.\n- Precisa de um corte aberto na mão.\n- Sai da palma, nunca de outro ponto do corpo.' },
+            { titulo: 'Como evolui', texto: 'Quanto mais o Marcado treina, mais lanças saem do mesmo corte.\nEstágio 8: uma lança, até 10 m.\nEstágio 7: uma lança, até 20 m.\nEstágio 6: duas lanças, até 30 m.\nEstágio 5: três lanças, até 40 m, e elas podem mirar alvos diferentes.\nEstágio 4: cinco lanças, até 50 m.' },
+          ],
+          limitacoes: ['Sem um corte aberto, o feitiço não sai.', 'A lança não faz curva e não persegue o alvo.', 'O sangue gasto não volta: três usos seguidos deixam o Marcado tonto até o fim da cena.'],
+        },
+      },
+    },
     { nome: 'Coágulo de Muralha', tipo: 'Defesa', estagio: 7 },
     { nome: 'Veia Aberta', tipo: 'Suporte', estagio: 8 },
     { nome: 'Chuva de Agulhas', tipo: 'Ataque', estagio: 6 },
@@ -76,7 +95,7 @@ export const fichaExemplo = {
     custo: { base: 110, gerais: [['Controle 27%', 5]], porTipo: {}, porFuncao: {}, max: 50, instabilidade: false },
     analise: [{ nome: 'Sangue que Ferve', threadId: null }],
     recusados: [{ nome: 'Hemorragia Total', motivo: 'Matar com um toque passa do 6º Estágio. Diminua o efeito e mande de novo.' }],
-    limites: { nome: 60, efeitoMin: 40, efeito: 1500, encantamento: 200, duracao: 80, alcance: 80 },
+    limites: { nome: 60, efeitoMin: 40, efeito: 4000, encantamento: 200, duracao: 80, alcance: 80, corpo: { origem: 80, citacao: 500, aplicacao: 80, tags: 8, tag: 24, topicos: 12, titulo: 100, texto: 8000, limitacoes: 20, limitacao: 400, total: 30000 } },
   },
   ferimentos: { pior: 1, desnutrido: false, casas: [{ grau: 1, ocupada: true }, { grau: 1, ocupada: false }, { grau: 1, ocupada: false }, { grau: 2, ocupada: false }, { grau: 2, ocupada: false }, { grau: 3, ocupada: false }, { grau: 4, ocupada: false }] },
   treinosLivres: { fisico: [1, 2], magico: [2, 2], controle: [0, 1], tecnica: [1, 1] },

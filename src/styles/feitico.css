@@ -45,7 +45,7 @@
 .ef-pag::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0.55; background: radial-gradient(ellipse at 30% 20%, transparent 40%, rgba(120, 90, 50, 0.18)), var(--papel-tex); }
 .ef-pag > * { position: relative; }
 .ef-esq { border-radius: 4px 0 0 4px; box-shadow: inset -40px 0 50px -30px rgba(60, 40, 20, 0.55); }
-.ef-dir { border-radius: 0 4px 4px 0; box-shadow: inset 40px 0 50px -30px rgba(60, 40, 20, 0.55); position: sticky; top: calc(var(--hdr, 72px) + 16px); align-self: stretch; }
+.ef-dir { border-radius: 0 4px 4px 0; box-shadow: inset 40px 0 50px -30px rgba(60, 40, 20, 0.55); position: sticky; top: calc(var(--hdr, 72px) + 16px); max-height: calc(100vh - var(--hdr, 72px) - 32px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--tinta-3) transparent; }
 .ef-num { display: flex; justify-content: space-between; gap: 12px; color: var(--tinta-3); margin: 0 0 18px; }
 
 /* abertura: as páginas se abrem a partir da lombada */
@@ -112,6 +112,32 @@
 .ef-teto dt { font-family: var(--f-mono); font-size: 9px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--tinta-3); padding-top: 3px; }
 .ef-teto dd { margin: 0; color: var(--tinta); }
 
+/* tópicos: folhas numeradas, que sobem e descem */
+.ef-marca { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: -4px 0 14px; font-size: 12.5px; color: var(--tinta-3); }
+.ef-marca code { font-family: var(--f-mono); font-size: 11px; background: rgba(26, 23, 21, 0.08); padding: 1px 6px; color: var(--tinta); }
+.ef-tops { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.ef-top { position: relative; padding: 14px 16px 2px; background: rgba(255, 255, 255, 0.22); border-left: 3px solid var(--tinta); animation: ef-carimbo 0.3s var(--ease, ease) both; }
+.ef-top__cab { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; }
+.ef-top__cab .ef-mono { margin-right: auto; color: var(--tinta-3); }
+.ef-top__n { display: grid; place-items: center; min-width: 30px; height: 30px; padding: 0 6px; background: var(--tinta); color: var(--papel); font-family: var(--f-cinzel); font-size: 13px; clip-path: polygon(0 0, 100% 0, 100% 70%, 70% 100%, 0 100%); }
+.ef-top .ef-x { padding: 5px 9px; }
+.ef-top .ef-x:disabled { opacity: 0.3; cursor: default; background: none; color: var(--tinta); }
+.ef-top.is-certeza { border-left-color: var(--c); }
+.ef-top.is-certeza [data-top='tira'] { background: var(--c); border-color: var(--c-e); color: #1e0604; }
+.ef-campo textarea.is-curta { min-height: 84px; }
+.ef-mais { margin-top: 14px; display: inline-flex; align-items: center; gap: 8px; font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; background: none; color: var(--tinta); border: 1.5px dashed var(--tinta); padding: 12px 18px; cursor: pointer; transition: background 0.2s, color 0.2s, border-color 0.2s; }
+.ef-mais span { font-size: 15px; color: var(--c-e); }
+@media (hover: hover) { .ef-mais:not(:disabled):hover { background: var(--tinta); color: var(--papel); border-style: solid; } }
+.ef-mais:disabled { opacity: 0.4; cursor: not-allowed; }
+.ef-mais:focus-visible { outline: 2px solid var(--c); outline-offset: 3px; }
+
+/* avisos de escrita e o total */
+.ef-avisos { list-style: none; margin: 0; padding: 12px 14px 12px 44px; background: rgba(26, 23, 21, 0.06); border-left: 3px solid var(--c); position: relative; display: grid; gap: 6px; font-size: 13.5px; color: var(--tinta-2); width: 100%; }
+.ef-avisos::before { content: '注'; position: absolute; left: 12px; top: 10px; font-family: var(--f-kanji); font-weight: 800; font-size: 18px; color: var(--c-e); }
+.ef-avisos[hidden] { display: none; }
+.ef-total { margin: 0; color: var(--tinta-3); }
+.ef-total.is-passou { color: var(--c-e); font-weight: 700; }
+
 /* imagem */
 .ef-drop { position: relative; display: grid; place-items: center; min-height: 150px; border: 2px dashed rgba(26, 23, 21, 0.45); cursor: pointer; text-align: center; transition: border-color 0.2s, background 0.2s; }
 .ef-drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
@@ -165,8 +191,8 @@
 .ef-selo i { font-style: normal; display: grid; place-items: center; width: 22px; height: 22px; background: var(--c); color: #1e0604; font-family: var(--f-kanji); font-weight: 800; font-size: 13px; }
 .ef-selo b { font-family: var(--f-mono); font-weight: 500; font-size: 9.5px; letter-spacing: 0.12em; text-transform: uppercase; }
 @keyframes ef-carimbo { from { transform: scale(1.3); opacity: 0; } }
-.ef-efeito { margin: 18px 0 0; text-align: left; width: 100%; font-size: 15px; line-height: 1.65; white-space: pre-line; overflow-wrap: anywhere; max-height: 330px; overflow: auto; padding-right: 6px; }
-.ef-efeito:first-letter { font-family: var(--f-display); font-size: 2.4em; float: left; line-height: 0.9; margin: 4px 6px 0 0; color: var(--c-e); }
+.ef-efeito { margin: 18px 0 0; text-align: left; width: 100%; font-size: 15px; line-height: 1.65; overflow-wrap: anywhere; }
+.ef-efeito > p:first-child:first-letter { font-family: var(--f-display); font-size: 2.4em; float: left; line-height: 0.9; margin: 4px 6px 0 0; color: var(--c-e); }
 .ef-rodape { display: grid; grid-template-columns: repeat(4, 1fr); width: 100%; margin: 22px 0 0; border-top: 2px solid var(--tinta); border-bottom: 1px solid var(--tinta); }
 .ef-rodape div { padding: 10px 6px; border-left: 1px solid var(--linha); }
 .ef-rodape div:first-child { border-left: 0; }
@@ -174,6 +200,16 @@
 .ef-rodape dd { margin: 4px 0 0; font-family: var(--f-display); font-weight: 700; font-size: 22px; line-height: 1.05; overflow-wrap: anywhere; }
 .ef-rodape div:first-child dd { color: var(--c-e); }
 .ef-desc { margin: 8px 0 0; color: var(--tinta-3); font-size: 9px; letter-spacing: 0.08em; text-transform: none; line-height: 1.6; }
+/* nome original, citação, aplicação, tags e o corpo (tópicos e Limitações) */
+.ef-origem { margin: 8px 0 0; font-family: var(--f-mono); font-size: 12px; letter-spacing: 0.12em; color: var(--tinta-2); }
+.ef-origem[hidden], .ef-cit[hidden], .ef-aplic[hidden], .ef-tags[hidden], .ef-corpo[hidden] { display: none; }
+.ef-cit { margin: 20px 0 0; padding: 0 8px; max-width: 46ch; font-size: 15px; line-height: 1.6; font-style: italic; color: var(--tinta-2); }
+.ef-aplic { margin: 16px 0 0; padding: 5px 12px; border: 1px solid var(--tinta); color: var(--tinta); }
+.ef-tags { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 14px 0 0; padding: 0; }
+.ef-tags li { font-family: var(--f-mono); font-size: 10px; letter-spacing: 0.08em; padding: 3px 9px; background: rgba(26, 23, 21, 0.08); }
+.ef-tags li::before { content: '#'; color: var(--c-e); margin-right: 2px; }
+.ef-corpo { width: 100%; margin-top: 26px; padding-top: 18px; border-top: 2px solid var(--tinta); }
+
 /* lacre de cera: cai quando o feitiço sai */
 .ef-selo-cera { position: absolute; right: -10px; top: 70px; width: 116px; aspect-ratio: 1; display: grid; place-content: center; text-align: center; color: #2a0b08; z-index: 4; rotate: 12deg; opacity: 0; transform: scale(2.2); pointer-events: none; }
 .ef-selo-cera::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 50%; background: radial-gradient(circle at 35% 30%, var(--c-cl), var(--c) 40%, var(--c-e)); box-shadow: 0 4px 0 var(--c-e), 0 10px 20px rgba(0, 0, 0, 0.35); filter: url(#ef-cera); }
@@ -201,7 +237,10 @@
 .ef-lista li.is-vazio { background: transparent; color: var(--apagado); border: 1px dashed rgba(236, 228, 211, 0.25); clip-path: none; font-size: 14px; }
 .ef-lista li.is-vazio::before { display: none; }
 .ef-escritos { margin-top: 34px; }
-.ef-escritos > .ef-mono { margin: 0 0 10px; color: var(--apagado); }
+.ef-escritos > .ef-mono { display: flex; align-items: baseline; gap: 16px; margin: 0 0 10px; color: var(--apagado); }
+.ef-escritos .ef-link { color: var(--c-cl); }
+.ef-escritos li > a { display: contents; color: inherit; text-decoration: none; }
+@media (hover: hover) { .ef-escritos li:has(> a):hover { border-color: var(--c); } }
 .ef-escritos ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
 .ef-escritos li { display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 6px; border: 1px solid rgba(236, 228, 211, 0.22); color: var(--bone, #ece6d9); font-size: 14px; }
 .ef-escritos img, .ef-escritos i { width: 34px; height: 34px; object-fit: cover; display: grid; place-items: center; font-style: normal; font-family: var(--f-kanji); background: var(--papel); color: var(--c-e); }
@@ -211,7 +250,7 @@
   .ef-livro { grid-template-columns: 1fr; gap: 26px; }
   .ef-livro::before { display: none; }
   .ef-pag { border-radius: 4px; padding: 30px 22px 36px; box-shadow: none; }
-  .ef-dir { position: relative; top: 0; order: 2; }
+  .ef-dir { position: relative; top: 0; order: 2; max-height: none; overflow: visible; }
   .ef-cols { grid-template-columns: 1fr; }
   .ef.is-abre .ef-esq, .ef.is-abre .ef-dir { animation-name: ef-sobe; }
   @keyframes ef-sobe { from { transform: translateY(24px); opacity: 0; } }

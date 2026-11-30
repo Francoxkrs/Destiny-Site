@@ -1,0 +1,62 @@
+/* ===================================================================
+   O texto longo do feitiço (essência, tópicos, tabela de Estágio, Limitações)
+   em papel. Usado pela prévia do /feitico e pela página do /grimorio.
+   O HTML sai de src/lib/feitico-regras.js (htmlIndice, htmlCorpo, htmlDoTexto).
+   =================================================================== */
+.fx {
+  --fx-tinta: var(--tinta, #1a1715); --fx-tinta-2: var(--tinta-2, #5a4c3e); --fx-tinta-3: var(--tinta-3, #6b5d4e);
+  --fx-linha: var(--linha, rgba(26, 23, 21, 0.18)); --fx-c: var(--c, #ff3b2e); --fx-c-e: color-mix(in srgb, var(--fx-c) 72%, #000);
+  text-align: left; color: var(--fx-tinta); font-size: 15.5px; line-height: 1.7; overflow-wrap: anywhere;
+}
+.fx-mono { font-family: var(--f-mono, 'JetBrains Mono', monospace); font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--fx-tinta-3); margin: 0; }
+.fx p { margin: 0 0 0.9em; }
+
+/* índice: fitas numeradas */
+.fx-indice { margin: 0 0 8px; }
+.fx-indice ol { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 2px; counter-reset: none; }
+.fx-indice a { display: grid; grid-template-columns: 38px 1fr; align-items: baseline; gap: 8px; padding: 7px 10px 7px 0; color: inherit; text-decoration: none; border-bottom: 1px solid var(--fx-linha); transition: background 0.2s, padding 0.25s var(--ease, ease); }
+.fx-indice i { font-style: normal; font-family: var(--f-cinzel, 'Cinzel', serif); font-weight: 700; font-size: 13px; color: var(--fx-c-e); text-align: right; }
+.fx-indice .is-lim i { font-family: var(--f-kanji, serif); font-size: 15px; }
+.fx-indice span { font-size: 14.5px; line-height: 1.35; }
+@media (hover: hover) { .fx-indice a:hover { background: rgba(26, 23, 21, 0.06); padding-left: 6px; } }
+.fx-indice a:focus-visible { outline: 2px solid var(--fx-c); outline-offset: 2px; }
+.fx-indice a.is-aqui { background: var(--fx-tinta); color: var(--papel, #ece4d3); }
+.fx-indice a.is-aqui i { color: var(--fx-c); }
+
+/* tópico: número romano como selo e título no gótico */
+.fx-top { position: relative; padding: 30px 0 6px; border-top: 1px solid var(--fx-linha); scroll-margin-top: calc(var(--hdr, 72px) + 20px); }
+.fx-top > .fx-mono { display: flex; align-items: center; gap: 10px; }
+.fx-top > .fx-mono b { display: grid; place-items: center; min-width: 30px; height: 30px; padding: 0 6px; background: var(--fx-tinta); color: var(--papel, #ece4d3); font-family: var(--f-cinzel, 'Cinzel', serif); font-size: 13px; letter-spacing: 0.04em; clip-path: polygon(0 0, 100% 0, 100% 70%, 70% 100%, 0 100%); }
+.fx-top h3 { margin: 8px 0 14px; font-family: var(--f-display, serif); font-weight: 900; font-size: clamp(26px, 3vw, 34px); line-height: 1; text-wrap: balance; }
+.fx-top:target h3 { text-decoration: underline 3px var(--fx-c); text-underline-offset: 6px; }
+
+/* lista comum e Limitações */
+.fx-lista, .fx-lim { list-style: none; margin: 0 0 1em; padding: 0; display: grid; gap: 6px; }
+.fx-lista li { position: relative; padding-left: 20px; }
+.fx-lista li::before { content: ''; position: absolute; left: 3px; top: 0.72em; width: 7px; height: 7px; background: var(--fx-c); rotate: 45deg; }
+.fx-top--lim { padding-bottom: 4px; }
+.fx-lim li { position: relative; padding: 10px 14px 10px 46px; background: rgba(26, 23, 21, 0.05); border-left: 3px solid var(--fx-tinta); }
+.fx-lim li::before { content: '禁'; position: absolute; left: 12px; top: 9px; font-family: var(--f-kanji, serif); font-weight: 800; font-size: 16px; line-height: 1.4; color: var(--fx-c-e); }
+
+/* tabela de Estágio: a linha de hoje em destaque, as de cima "ainda não" */
+.fx-est { width: 100%; border-collapse: collapse; margin: 4px 0 1.1em; font-size: 14px; line-height: 1.5; }
+.fx-est thead th { font-family: var(--f-mono, monospace); font-weight: 500; font-size: 9px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--fx-tinta-3); text-align: left; padding: 0 10px 6px 0; border-bottom: 2px solid var(--fx-tinta); }
+.fx-est tbody th { width: 132px; text-align: left; vertical-align: top; padding: 9px 10px 9px 0; font-family: var(--f-cinzel, 'Cinzel', serif); font-size: 13px; font-weight: 700; white-space: nowrap; }
+.fx-est tbody th em { display: block; font-style: normal; font-family: var(--f-mono, monospace); font-weight: 500; font-size: 8.5px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--fx-tinta-3); margin-top: 2px; }
+.fx-est td { padding: 9px 0; vertical-align: top; }
+.fx-est tbody tr { border-bottom: 1px solid var(--fx-linha); }
+.fx-est .is-agora { background: var(--fx-tinta); color: var(--papel, #ece4d3); }
+.fx-est .is-agora th { padding-left: 10px; color: var(--fx-c); }
+.fx-est .is-agora th em { color: var(--fx-c); }
+.fx-est .is-agora td { padding-right: 10px; }
+.fx-est .is-adiante { color: var(--fx-tinta-3); }
+.fx-est .is-adiante td { opacity: 0.75; }
+@media (max-width: 560px) {
+  .fx-est, .fx-est tbody, .fx-est tr, .fx-est th, .fx-est td { display: block; width: auto; }
+  .fx-est thead { display: none; }
+  .fx-est tbody tr { padding: 8px 10px; }
+  .fx-est tbody th { padding: 0 0 2px; white-space: normal; }
+  .fx-est tbody th em { display: inline; margin-left: 8px; white-space: nowrap; }
+  .fx-est td { padding: 0; }
+  .fx-est .is-agora th { padding-left: 0; }
+}

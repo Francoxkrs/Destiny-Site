@@ -76,4 +76,11 @@ O jogador escreve o feitiço no site e o bot posta no fórum de feitiços (`/con
 4. O bot (`functions/portal/pedidos-feitico.ts`) pega a cada 15 s, cria o feitiço pelo `criarFeitico` (as mesmas regras do Discord), guarda a imagem como pendente e posta. O pedido vira `enviado` (com `threadId`) ou `erro` (com o motivo), e os bytes da imagem saem do pedido.
 5. A Staff decide no fórum. Aprovado, o feitiço entra no Grimório e a `fichasWeb` muda sozinha. `GET /api/feitico` lista os pedidos da conta.
 
+### Feitiço longo e o /grimorio (2026-11-30)
+
+- O pedido pode levar `dados.corpo` (`{ origem, citacao, aplicacao, tags[], topicos[{ titulo, texto }], limitacoes[] }`), enviado no formulário como JSON. A essência (`efeito`) vai até 4.000 e tudo junto até 30.000. Limites em `LIMITES_CORPO` (`src/lib/feitico-regras.js`), iguais aos do bot (`grimorio/corpo.ts`).
+- O site só aceita o corpo quando o bot manda `escrita.limites.corpo` (bot antigo cortaria o texto em silêncio).
+- Dentro de um tópico: `Estágio 4: ...` vira tabela (a linha de hoje do dono fica marcada) e `- ...` vira lista. O HTML sai de `htmlCorpo`/`htmlIndice`/`htmlDoTexto`, sempre escapado, e serve à prévia e ao `/grimorio`.
+- `fichasWeb.feiticos[].texto` traz o texto dos aprovados; o `/grimorio/?p=<id>` mostra a página com índice, custo de hoje, páginas vizinhas e Limitações. Só o dono vê.
+
 Feitiço de Alma e a segunda alma (Dupla Alma) continuam só pelo `/feitiço` no Discord. Teste: `npm run feitico:teste` (site) e `npm run feitico-site:teste` (bot).

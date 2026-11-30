@@ -8,10 +8,12 @@ import Icon from '../components/Icon.astro';
 import Aviso from '../components/portal/Aviso.astro';
 import { lerSessao } from '../lib/sessao.js';
 import { carregarFicha, imagemUrl } from '../lib/ficha.js';
-import { pedidosDe, custoDe, LIMITES, MAX_IMAGEM } from '../lib/feitico.js';
+import { pedidosDe, custoDe, MAX_IMAGEM } from '../lib/feitico.js';
+import { limitesDe } from '../lib/feitico-regras.js';
 import { banco } from '../lib/db.js';
 import { env } from '../lib/env.js';
 import '../styles/feitico.css';
+import '../styles/feitico-texto.css';
 export const prerender = false;
 
 const sessao = lerSessao(Astro.cookies);
@@ -23,7 +25,9 @@ let pedidos = [];
 if (!exemplo) {
   try { const db = await banco(); if (db) pedidos = await pedidosDe(db, env.guildId, sessao.id); } catch { /* lista vazia */ }
 }
-const L = { ...LIMITES, ...(e?.limites ?? {}) };
+const L = limitesDe(e);
+const C = L.corpo; // null = o bot ainda não guarda tópicos (zip antigo na Discloud)
+const N = C ? ['一', '二', '三', '四', '五', '六', '七'] : ['一', '二', '三', '四', '', '', '五'];
 const cor = /^#[0-9a-f]{6}$/i.test(f.cor ?? '') ? f.cor : '#ff3b2e';
 const KANJI_N = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
 const TIPO_K = { Externalizado: '放', 'Reforço Corporal': '纏', 'Criação': '創', 'Conjuração': '召' };
@@ -65,19 +69,31 @@ const fmtData = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-dig
       <form class="ef-pag ef-esq" data-form novalidate aria-label="Manuscrito do feitiço">
         <p class="ef-num ef-mono"><span>Manuscrito</span><span>{f.estagio}º Estágio · {KANJI_N[f.estagio]}</span></p>
 
-        <fieldset class="ef-passo" style="--n:'一'">
+        <fieldset class="ef-passo" style={`--n:'${N[0]}'`}>
           <legend>Nome</legend>
           <label class="ef-campo">
             <span class="ef-rot">Como o feitiço se chama <small data-conta="nome">0 / {L.nome}</small></span>
             <input name="nome" type="text" maxlength={L.nome} required autocomplete="off" placeholder="Ex.: Lança Carmesim" data-campo="nome" />
           </label>
+          {C && (
+            <>
+              <label class="ef-campo">
+                <span class="ef-rot">Nome original <em>opcional</em> <small data-conta="origem">0 / {C.origem}</small></span>
+                <input name="origem" type="text" maxlength={C.origem} autocomplete="off" placeholder="Ex.: 血槍 — Kessō" data-campo="origem" />
+              </label>
+              <label class="ef-campo">
+                <span class="ef-rot">Citação de abertura <em>opcional</em> <small data-conta="citacao">0 / {C.citacao}</small></span>
+                <textarea class="is-curta" name="citacao" rows="3" maxlength={C.citacao} placeholder="Uma frase do seu Marcado sobre a magia" data-campo="citacao"></textarea>
+              </label>
+            </>
+          )}
           <label class="ef-campo">
             <span class="ef-rot">Encantamento <em>opcional</em> <small data-conta="encantamento">0 / {L.encantamento}</small></span>
             <input name="encantamento" type="text" maxlength={L.encantamento} autocomplete="off" placeholder="As palavras ditas ao lançar" data-campo="encantamento" />
           </label>
         </fieldset>
 
-        <fieldset class="ef-passo" style="--n:'二'">
+        <fieldset class="ef-passo" style={`--n:'${N[1]}'`}>
           <legend>Tipo</legend>
           <p class="ef-dica">Como a magia sai de você.</p>
           <div class="ef-tipos">
@@ -92,7 +108,7 @@ const fmtData = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-dig
           </div>
         </fieldset>
 
-        <fieldset class="ef-passo" style="--n:'三'">
+        <fieldset class="ef-passo" style={`--n:'${N[2]}'`}>
           <legend>{e?.costurado ? 'Funções' : 'Função'}</legend>
           <p class="ef-dica">{e?.costurado ? 'Grimório Costurado: escolha até duas Funções diferentes.' : 'O que o feitiço faz. As trancadas abrem com o Conhecimento certo.'}</p>
           {GRUPOS.map((g) => {
@@ -117,9 +133,9 @@ const fmtData = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-dig
           </label>
         </fieldset>
 
-        <fieldset class="ef-passo" style="--n:'四'">
-          <legend>Efeito</legend>
-          <p class="ef-dica">O que acontece, qual atributo usa, Acréscimos e limites. O Conselho lê isto.</p>
+        <fieldset class="ef-passo" style={`--n:'${N[3]}'`}>
+          <legend>{C ? 'Essência' : 'Efeito'}</legend>
+          <p class="ef-dica">{C ? 'O feitiço em poucas linhas: o que faz e com qual atributo. Vai no cartão e no post do Discord. O detalhe fica nos tópicos.' : 'O que acontece, qual atributo usa, Acréscimos e limites. O Conselho lê isto.'}</p>
           {e && (
             <dl class="ef-teto" aria-label={`O que o ${e.estagio}º Estágio alcança`}>
               <dt>Alcance</dt><dd>{e.nivel.alcance} m</dd>
@@ -129,8 +145,8 @@ const fmtData = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-dig
             </dl>
           )}
           <label class="ef-campo">
-            <span class="ef-rot">Efeito <small data-conta="efeito">0 / {L.efeito}</small></span>
-            <textarea name="efeito" rows="9" minlength={L.efeitoMin} maxlength={L.efeito} required placeholder="Uma lança de sangue endurecido nasce da palma e atravessa o alvo..." data-campo="efeito"></textarea>
+            <span class="ef-rot">{C ? 'Essência' : 'Efeito'} <small data-conta="efeito">0 / {L.efeito}</small></span>
+            <textarea name="efeito" rows={C ? 7 : 9} minlength={L.efeitoMin} maxlength={L.efeito} required placeholder="Uma lança de sangue endurecido nasce da palma e atravessa o alvo..." data-campo="efeito"></textarea>
             <span class="ef-min" data-min={L.efeitoMin} aria-live="polite"></span>
           </label>
           <div class="ef-dupla">
@@ -143,9 +159,64 @@ const fmtData = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-dig
               <input name="alcance" type="text" maxlength={L.alcance} autocomplete="off" placeholder={e ? `Até ${e.nivel.alcance} m` : 'Até 20 m'} data-campo="alcance" />
             </label>
           </div>
+          {!C && !exemplo && <p class="ef-dica"><b>Tópicos e Limitações</b> chegam assim que o bot for atualizado na Discloud. Por enquanto, o efeito vai até {L.efeito} caracteres.</p>}
+          {C && (
+            <div class="ef-dupla">
+              <label class="ef-campo">
+                <span class="ef-rot">Tipo de aplicação <em>opcional</em></span>
+                <input name="aplicacao" type="text" maxlength={C.aplicacao} autocomplete="off" placeholder="Ex.: Empréstimo e distribuição de mana" data-campo="aplicacao" />
+              </label>
+              <label class="ef-campo">
+                <span class="ef-rot">Tags <em>até {C.tags}, separadas por vírgula</em></span>
+                <input name="tags" type="text" maxlength={C.tags * (C.tag + 2)} autocomplete="off" placeholder="sangue, perfuração, alcance" data-campo="tags" />
+              </label>
+            </div>
+          )}
         </fieldset>
 
-        <fieldset class="ef-passo" style="--n:'五'">
+        {C && (
+          <fieldset class="ef-passo" style={`--n:'${N[4]}'`}>
+            <legend>Tópicos</legend>
+            <p class="ef-dica">Cada parte do feitiço com um título: modos, como evolui, números. Até {C.topicos} tópicos.</p>
+            <p class="ef-marca">
+              <span><code>Estágio 4: até 300 de Mana</code> vira tabela</span>
+              <span><code>- uma regra</code> vira lista</span>
+              <span>linha vazia separa parágrafos</span>
+            </p>
+            <ol class="ef-tops" data-tops></ol>
+            <template data-top-modelo>
+              <li class="ef-top">
+                <p class="ef-top__cab"><b class="ef-top__n" data-top-n>I</b><span class="ef-mono">Tópico</span>
+                  <button type="button" class="ef-x" data-top="sobe" aria-label="Subir o tópico">↑</button>
+                  <button type="button" class="ef-x" data-top="desce" aria-label="Descer o tópico">↓</button>
+                  <button type="button" class="ef-x" data-top="tira">Tirar</button>
+                </p>
+                <label class="ef-campo">
+                  <span class="ef-rot">Título</span>
+                  <input type="text" maxlength={C.titulo} autocomplete="off" placeholder="Ex.: Circulação: o empréstimo simples" data-top-titulo />
+                </label>
+                <label class="ef-campo">
+                  <span class="ef-rot">Texto <small data-top-conta>0 / {C.texto}</small></span>
+                  <textarea rows="8" maxlength={C.texto} placeholder="Explique esta parte. Use linhas 'Estágio 8: ...' para a tabela de evolução." data-top-texto></textarea>
+                </label>
+              </li>
+            </template>
+            <button type="button" class="ef-mais" data-top-mais><span aria-hidden="true">＋</span> Novo tópico</button>
+          </fieldset>
+        )}
+
+        {C && (
+          <fieldset class="ef-passo" style={`--n:'${N[5]}'`}>
+            <legend>Limitações</legend>
+            <p class="ef-dica">O que o feitiço não faz. Uma por linha. É a primeira coisa que o Conselho procura.</p>
+            <label class="ef-campo">
+              <span class="ef-rot">Uma limitação por linha <small data-conta-lim>0 / {C.limitacoes}</small></span>
+              <textarea name="limitacoes" rows="6" placeholder={'Não cria mana: só passa adiante a que já existe.\nNão funciona em quem está desacordado.'} data-campo="limitacoes"></textarea>
+            </label>
+          </fieldset>
+        )}
+
+        <fieldset class="ef-passo" style={`--n:'${N[6]}'`}>
           <legend>Imagem</legend>
           <p class="ef-dica">PNG, JPG, WEBP ou GIF animado, até 3 MB. É aprovada junto com o feitiço.</p>
           <label class="ef-drop" data-drop>
@@ -156,6 +227,8 @@ const fmtData = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-dig
         </fieldset>
 
         <div class="ef-enviar">
+          {C && <ul class="ef-avisos" data-avisos aria-live="polite" hidden></ul>}
+          {C && <p class="ef-total ef-mono" data-total>0 de {C.total.toLocaleString('pt-BR')} caracteres</p>}
           <p class="ef-erro" role="alert" data-erro></p>
           <button class="btn btn--solid ef-btn" type="submit" disabled={!podeEnviar} data-enviar>
             <span>Mandar ao Conselho</span>
@@ -170,6 +243,7 @@ const fmtData = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-dig
         <div class="ef-folha" data-folha>
           <p class="ef-magia ef-mono">{f.magia}</p>
           <h2 class="ef-nome" data-p="nome">Feitiço sem nome</h2>
+          <p class="ef-origem" data-p="origem" hidden></p>
           <p class="ef-enc" data-p="encantamento" hidden></p>
           <div class="ef-ilus">
             <span class="ef-circ" aria-hidden="true"></span>
@@ -178,7 +252,9 @@ const fmtData = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-dig
             <span class="ef-ilus__k" aria-hidden="true" data-p="kanji">術</span>
           </div>
           <div class="ef-selos" data-p="selos"></div>
-          <p class="ef-efeito" data-p="efeito">O efeito aparece aqui enquanto você escreve.</p>
+          <blockquote class="ef-cit" data-p="citacao" hidden></blockquote>
+          <p class="ef-aplic ef-mono" data-p="aplicacao" hidden></p>
+          <div class="ef-efeito fx" data-p="efeito"><p>{C ? 'A essência aparece aqui enquanto você escreve.' : 'O efeito aparece aqui enquanto você escreve.'}</p></div>
           <dl class="ef-rodape">
             <div><dt>Mana</dt><dd data-p="custo">{custo0 ? custo0.custo : '—'}</dd></div>
             <div><dt>Alcance</dt><dd data-p="alcance">{e ? `${e.nivel.alcance} m` : '—'}</dd></div>
@@ -186,6 +262,8 @@ const fmtData = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-dig
             <div><dt>Nível</dt><dd>{f.estagio}º Estágio</dd></div>
           </dl>
           <p class="ef-desc ef-mono" data-p="descontos"></p>
+          <ul class="ef-tags" data-p="tags" hidden></ul>
+          <div class="ef-corpo fx" data-p="corpo" hidden></div>
           <div class="ef-selo-cera" aria-hidden="true" data-cera><b>書</b><span>ENVIADO</span></div>
         </div>
       </aside>
@@ -227,13 +305,13 @@ const fmtData = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-dig
       </div>
       {f.feiticos.length > 0 && (
         <div class="ef-escritos">
-          <p class="ef-mono">Já no Grimório</p>
-          <ul>{f.feiticos.map((x) => { const fi = imagemUrl(x.imagem); return <li>{fi ? <img src={fi} alt="" loading="lazy" /> : <i aria-hidden="true">術</i>}<span>{x.nome}</span></li>; })}</ul>
+          <p class="ef-mono">Já no Grimório <a class="ef-link" href="/grimorio/">Ler o Grimório</a></p>
+          <ul>{f.feiticos.map((x) => { const fi = imagemUrl(x.imagem); const dentro = <>{fi ? <img src={fi} alt="" loading="lazy" /> : <i aria-hidden="true">術</i>}<span>{x.nome}</span></>; return <li>{x.texto?.id ? <a href={`/grimorio/?p=${x.texto.id}`}>{dentro}</a> : dentro}</li>; })}</ul>
         </div>
       )}
     </section>
 
-    <script type="application/json" data-dados set:html={JSON.stringify({ escrita: e, limites: L, maxImagem: MAX_IMAGEM, exemplo, pode: podeEnviar, guildId: env.guildId || null, rascunho: exemplo ? null : `bd-feitico-${sessao.id}` }).replace(/</g, '\\u003c')} />
+    <script type="application/json" data-dados set:html={JSON.stringify({ escrita: e, limites: L, estagio: f.estagio, maxImagem: MAX_IMAGEM, exemplo, pode: podeEnviar, guildId: env.guildId || null, rascunho: exemplo ? null : `bd-feitico-${sessao.id}` }).replace(/</g, '\\u003c')} />
   </div>
 </Base>
 

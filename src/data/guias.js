@@ -113,7 +113,7 @@ const inscricoesJogando = fontesInscricao.filter((f) => f[3]);
  * resposta = parágrafos em HTML simples (<b>, <code>).
  */
 const faqSite = [
-  { id: 'criar', tema: 'comecar', pergunta: 'Como eu crio o meu personagem?', link: '/comecar/#modelos', resposta: ['Use <code>/criar-personagem</code> no Discord. O bot abre uma câmara só sua com três destinos: você gira Magias, Conhecimentos e Grimório, escolhe um, dá nome, imagem e história e envia.', 'A Staff aprova e você acorda em Diamond.'] },
+  { id: 'criar', tema: 'comecar', pergunta: 'Como eu crio o meu personagem?', link: '/comecar/#modelos', resposta: ['Use <code>/criar-personagem</code> no Discord. O bot abre uma câmara só sua com três Destinos que já chegam prontos (raça, família, Classe de Mago, magia, Conhecimentos e Grimório). Você fica com um, dá nome e imagem e envia.', 'A Staff aprova e você acorda em Diamond.'] },
   { id: 'dados', tema: 'comecar', pergunta: 'Tem dado no Black Destiny?', link: '/atributos/#confronto', resposta: ['<b>Não.</b> Nenhuma ação usa dado. Num confronto compara-se a classificação e, se empatar, os Acréscimos.', 'Sorteio só existe nos giros: na criação, na <code>/bolsa</code> e no Altar.'] },
   { id: 'site', tema: 'comecar', pergunta: 'Como entro no site com a minha conta?', link: '/entrar/', resposta: ['Use <code>/site</code> no Discord. O bot manda um link só seu, que vale 10 minutos. Com ele você vê a ficha, gasta os pontos da trilha e usa os Cristais.'] },
   { id: 'codigos', tema: 'comecar', pergunta: 'Onde uso os códigos do servidor?', link: '/comecar/#codigos', resposta: ['A cada meta de membros sai um código no canal de anúncios. Use <code>/codigo</code> e cole: vale uma vez por pessoa, por 7 dias, e os itens caem na sua <code>/bolsa</code>.'] },

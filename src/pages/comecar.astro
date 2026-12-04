@@ -6,34 +6,17 @@ import ImageSlot from '../components/ImageSlot.astro';
 import NextPage from '../components/NextPage.astro';
 import Table from '../components/Table.astro';
 import Arrow from '../components/Arrow.astro';
-import { site, segundaVida, primeirosPassos, criacao, magias, conhecimentos, apoio } from '../data/canon.js';
+import { site, segundaVida, primeirosPassos, criacao, apoio } from '../data/canon.js';
 import { codigos } from '../data/vivo.js';
 
-const soEvento = (d) => /sorteios e eventos\)?$/i.test(d) || /Só sorteios/i.test(d);
-const pools = {
-  magia: magias.filter((m) => m.chance).map((m) => ({ label: m.raridade, w: m.chance, items: m.lista })),
-  conh: [
-    { label: 'Comum', w: 80, items: conhecimentos.comuns.map((c) => c[0]) },
-    { label: 'Incomum', w: 20, items: conhecimentos.incomuns.filter((c) => !soEvento(c[1])).map((c) => c[0]) },
-  ],
-  grim: [
-    { label: 'Comum', w: 92, items: ['Grimório Comum'] },
-    { label: 'Lendário', w: 8, items: ['Grimório Lendário'] },
-  ],
-};
-const modelos = [
-  { raca: 'Humanos', familia: 'Voltia', classe: 'Mago de Batalha', social: 'Nobreza' },
-  { raca: 'Humanos', familia: 'Agrippa', classe: 'Mago do Caos', social: 'Plebe' },
-  { raca: 'Bruxas', familia: 'Unsworth', classe: 'Mago Arcano', social: 'Plebe' },
-];
 const discordExterno = site.discord !== '#';
 ---
-<Base title="Começar" slug="comecar" description="Como criar um personagem no Black Destiny: os três modelos, os giros, a aprovação e a ficha em imagem gerada pelo bot.">
+<Base title="Começar" slug="comecar" description="Como criar um personagem no Black Destiny: os três Destinos prontos, a escolha, a aprovação e a ficha em imagem gerada pelo bot.">
   <PageHero
     slug="comecar"
     title="Começar"
-    lead="O personagem nasce no bot com /criar-personagem: três modelos prontos, giros para distribuir entre eles e a escolha final de um."
-    intro="Os giros só existem aqui. Depois da criação, nada no jogo usa sorte."
+    lead="O personagem nasce no bot com /criar-personagem: três Destinos que já chegam prontos, e você fica com um."
+    intro="O sorteio só existe aqui, e o bot faz por você. Depois da criação, nada no jogo usa sorte."
     image="comecar/capa"
     imageLabel="Um Marcado abre os olhos em Diamond"
   />
@@ -53,55 +36,19 @@ const discordExterno = site.discord !== '#';
 
   <section class="sec sec--line sec--raise" id="modelos">
     <div class="wrap">
-      <SectionHead num="02" label="Os três modelos" title="Três vidas possíveis. <em>Você fica com uma.</em>" lead="O bot gera três modelos, cada um com Raça, Família (e com ela a Classe Social) e Classe de Mago já definidas. Esses três campos não são girados pelo jogador." />
+      <SectionHead num="02" label="Os três modelos" title="Três vidas possíveis. <em>Você fica com uma.</em>" lead="O bot gera três Destinos, cada um com Raça, Família (e com ela a Classe Social) e Classe de Mago, e já gira para cada um a linhagem, a magia, os Conhecimentos e o Grimório. Você só olha as três cartas e fica com uma." />
       <div class="cols-3" style="margin-bottom:clamp(48px,6vw,88px)">
         {criacao.modelos.map(([t, d], i) => (
           <div class="card" data-reveal><span class="card__num">0{i + 1}</span><h3 class="t-h3 card__title">{t}</h3><p class="card__text">{d}</p></div>
         ))}
       </div>
 
-      <div class="sim" data-sim="criacao" data-pools={JSON.stringify(pools)} data-reveal>
-        <div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center;margin-bottom:28px">
-          <span class="eyebrow"><b>Teste</b>Gire e distribua</span>
-          <button class="chip" type="button" data-reset>Recomeçar</button>
-        </div>
-        <div class="grid" style="align-items:center;margin-bottom:28px">
-          <div class="c-1-5">
-            <p class="t-label" data-spin-kind>Escolha o que girar</p>
-            <p class="sim__result" style="margin-top:10px" data-spin-result><span data-spin-name>Comece girando</span></p>
-          </div>
-          <div class="c-6-12 btns" style="justify-content:flex-end">
-            <button class="btn" type="button" data-spin="magia">Girar Magia · <b>4</b></button>
-            <button class="btn" type="button" data-spin="conh">Girar Conhecimento · <b>4</b></button>
-            <button class="btn" type="button" data-spin="grim">Girar Grimório · <b>2</b></button>
-            <button class="btn" type="button" data-discard>Descartar</button>
-          </div>
-        </div>
-        <div class="models">
-          {modelos.map((m, i) => (
-            <article class="model" data-model>
-              <div style="display:flex;justify-content:space-between;gap:12px"><span class="t-label">Modelo 0{i + 1}</span><span class="t-label t-mana">{m.social}</span></div>
-              <div class="model__slots">
-                <div class="model__slot is-fixed"><b>Raça</b>{m.raca}</div>
-                <div class="model__slot is-fixed"><b>Família</b>{m.familia}</div>
-                <div class="model__slot is-fixed"><b>Classe</b>{m.classe}</div>
-                <div class="model__slot" data-slot-kind="magia" data-empty="sem magia"><b>Magia</b><span>sem magia</span></div>
-                <div class="model__slot" data-slot-kind="conh" data-empty="vazio"><b>Conhec.</b><span>vazio</span></div>
-                <div class="model__slot" data-slot-kind="conh" data-empty="vazio"><b>Conhec.</b><span>vazio</span></div>
-                <div class="model__slot" data-slot-kind="grim" data-empty="Comum (padrão)"><b>Grimório</b><span>Comum (padrão)</span></div>
-              </div>
-              <button class="btn btn--solid" type="button" data-place disabled>Colocar aqui <Arrow /></button>
-            </article>
-          ))}
-        </div>
-        <p class="t-small" style="margin-top:20px">Demonstração com as chances reais. No bot também entram os giros extras de raça e os Giros de Linhagem de cada família.</p>
-      </div>
     </div>
   </section>
 
   <section class="sec sec--line">
     <div class="wrap">
-      <SectionHead num="03" label="Os giros" title="O que você <em>sorteia</em>." lead="Cada resultado aparece na tela e o jogador escolhe em qual dos três modelos colocá-lo. Se as magias acabarem antes de todos terem uma, o bot dá um giro final ao modelo que ficou sem." />
+      <SectionHead num="03" label="Os giros" title="O que você <em>sorteia</em>." lead="O bot gira tudo sozinho para cada Destino. Giros extras (bônus de chegada, bolsa) aparecem na tela: você gira e manda o resultado para o Destino que quiser." />
       <Table head={['Giro', 'Quantidade', 'Regra']} rows={criacao.giros} />
     </div>
   </section>

@@ -14,13 +14,25 @@ const forte = (x, y) => `<g transform="translate(${x} ${y})">${muralha(10)}${tor
 const ruina = (x, y) => `<g transform="translate(${x} ${y})"><path d="M-8 0v-10l2-2v12M-2 0v-6h3v6M4 0v-13l3 3v10" fill="#b7ad97" stroke="${O}" stroke-width="1"/></g>`;
 const sombraBase = (x, y, rx) => `<ellipse cx="${x}" cy="${y + 1}" rx="${rx}" ry="${rx * .28}" fill="#2a2a26" opacity=".22"/>`;
 const g = [];
-// estradas
-for (const e of d.estradas) {
-  const pts = e.pontos.map(P); const dd = 'M' + pts.map(p => p.map(v => v.toFixed(1)).join(' ')).join('L');
+// estradas: ligam as cidades (pontos em px no espaço 1600x1000), com leve ondulação
+const ROTAS = [
+  { nome: 'Avenida de Cristal', trilho: true, p: [[712, 322], [790, 352], [880, 392], [960, 440], [1062, 474]] },
+  { nome: 'Estrada das Chaminés', trilho: true, p: [[1070, 486], [1010, 540], [930, 590], [820, 640], [700, 676], [650, 684]] },
+  { nome: 'Estrada Cinzenta', trilho: false, p: [[614, 684], [560, 640], [500, 570], [440, 505], [425, 494]] },
+  { nome: 'Estrada Real', trilho: false, p: [[696, 322], [620, 360], [540, 410], [470, 460], [428, 488]] },
+  { nome: 'Estrada Real (oeste)', trilho: false, p: [[414, 490], [350, 470], [280, 462], [200, 458], [142, 458]] },
+];
+let sd = 11; const rr = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+const suave = (pts) => { const out = []; for (let i = 0; i < pts.length - 1; i++) { const [x1, y1] = pts[i], [x2, y2] = pts[i + 1]; const n = 8; for (let k = 0; k < n; k++) { const t = k / n; const nx = -(y2 - y1), ny = x2 - x1, L = Math.hypot(nx, ny) || 1; const w = Math.sin(t * Math.PI) * (rr() - .5) * 10; out.push([x1 + (x2 - x1) * t + nx / L * w, y1 + (y2 - y1) * t + ny / L * w]); } } out.push(pts[pts.length - 1]); return out; };
+const ROTAS_OUT = [];
+for (const e of ROTAS) {
+  const pts = suave(e.p); ROTAS_OUT.push({ nome: e.nome, trilho: e.trilho, pontos: pts.map(([x, y]) => [+(x / 16).toFixed(2), +(y / 10).toFixed(2)]) });
+  const dd = 'M' + pts.map(p => p.map(v => v.toFixed(1)).join(' ')).join('L');
   g.push(`<path d="${dd}" fill="none" stroke="#f3ead2" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>`);
   if (e.trilho) { g.push(`<path d="${dd}" fill="none" stroke="#4a3b30" stroke-width="3.2" stroke-dasharray="1.2 3.2" stroke-linejoin="round"/>`); g.push(`<path d="${dd}" fill="none" stroke="#4a3b30" stroke-width="1.1" stroke-linejoin="round"/>`); }
   else g.push(`<path d="${dd}" fill="none" stroke="#6b4f3a" stroke-width="1.8" stroke-dasharray="6 3.5" stroke-linecap="round" stroke-linejoin="round"/>`);
 }
+fs.writeFileSync('out/rotas-azgaar.json', JSON.stringify(ROTAS_OUT));
 // cidades
 const byR = r => d.lugares.filter(l => l.regiao === r);
 const cen = r => { const a = byR(r); return [a.reduce((s, l) => s + l.x, 0) / a.length * 16, a.reduce((s, l) => s + l.y, 0) / a.length * 10]; };

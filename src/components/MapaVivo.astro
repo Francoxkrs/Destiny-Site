@@ -1,0 +1,199 @@
+---
+// Mapa vivo de Diamond: arte do reino + o que está acontecendo agora (Marcados, viagens, territórios,
+// criaturas, clima, dia e noite). Os dados chegam de /api/mapa-vivo a cada minuto; o desenho é todo aqui.
+import { mapaVivo as M } from '../data/mapa-vivo.js';
+import { lugares as canonLugares } from '../data/canon.js';
+
+const kanji = Object.fromEntries(canonLugares.map((r) => [r.nome, r.kanji]));
+const regioes = ['coroa', 'lapidario', 'veios', 'fosso', 'fronteira'].map((c) => ({ chave: c, nome: M.nomeRegiao[c], kanji: kanji[M.nomeRegiao[c]] }));
+const dados = {
+  largura: M.largura, altura: M.altura,
+  regioes: M.regioes.map(({ chave, nome, contorno }) => ({ chave, nome, contorno })),
+  lugares: M.lugares.map(({ regiao, nome, canal, x, y, emoji, texto, faccao, perigo, forum }) => ({ regiao, nome, canal, x, y, emoji, texto, faccao, perigo, forum })),
+  fosso: M.fosso.map(({ nome, canal, u, v, emoji, texto, faccao, perigo, forum }) => ({ nome, canal, u, v, emoji, texto, faccao, perigo, forum })),
+  estradas: M.estradas.map(({ de, para, nome, trilho, pontos }) => ({ de, para, nome, trilho, pontos })),
+  territorios: M.territorios.map(({ chave, regiao, canal, lugar, nome, trancado }) => ({ chave, regiao, canal, lugar, nome, trancado })),
+  faccoes: M.faccoes, climas: M.climas, nomeRegiao: M.nomeRegiao, modos: M.modos, regiaoLista: regioes,
+};
+---
+<div class="mv" data-mv>
+  <div class="mv__bar">
+    <div class="mv__filtros" role="group" aria-label="Camadas do mapa">
+      <button type="button" class="mv__f is-on" data-camada="marcados" aria-pressed="true"><i></i>Marcados <b data-conta="marcados">·</b></button>
+      <button type="button" class="mv__f is-on" data-camada="viagens" aria-pressed="true"><i></i>Viagens <b data-conta="viagens">·</b></button>
+      <button type="button" class="mv__f is-on" data-camada="territorios" aria-pressed="true"><i></i>Territórios</button>
+      <button type="button" class="mv__f is-on" data-camada="criaturas" aria-pressed="true"><i></i>Criaturas <b data-conta="criaturas">·</b></button>
+      <button type="button" class="mv__f is-on" data-camada="clima" aria-pressed="true"><i></i>Clima</button>
+    </div>
+    <div class="mv__hora"><span data-mv-ceu aria-hidden="true"></span><b data-mv-hora>--:--</b><span data-mv-periodo></span></div>
+    <button type="button" class="mv__btn" data-mv-cheia>Tela cheia</button>
+  </div>
+
+  <div class="mv__corpo">
+    <div class="mv__palco" data-mv-palco tabindex="0" aria-label="Mapa de Diamond. Arraste para mover e use a roda do mouse para aproximar.">
+      <div class="mv__mundo" data-mv-mundo>
+        <img src="/img/mapa-vivo/diamond.webp" srcset="/img/mapa-vivo/diamond-1600.webp 1600w, /img/mapa-vivo/diamond.webp 3200w" sizes="(max-width: 900px) 200vw, 100vw" width={M.largura} height={M.altura} alt="Mapa pintado de Diamond com as cinco regiões" draggable="false" />
+        <svg class="mv__svg" data-mv-svg viewBox={`0 0 ${M.largura} ${M.altura}`} aria-hidden="true"></svg>
+        <div class="mv__marcos" data-mv-marcos></div>
+        <div class="mv__fosso" data-mv-fosso>
+          <span class="mv__fosso-t">O Fosso <small>por baixo dos Veios</small></span>
+        </div>
+      </div>
+      <div class="mv__zoom">
+        <button type="button" data-zoom="1" aria-label="Aproximar">+</button>
+        <button type="button" data-zoom="-1" aria-label="Afastar">−</button>
+        <button type="button" data-zoom="0" aria-label="Ver o reino inteiro">⌂</button>
+      </div>
+      <div class="mv__dica" data-mv-dica role="tooltip" hidden></div>
+      <p class="mv__aviso" data-mv-aviso hidden></p>
+    </div>
+
+    <aside class="mv__painel" aria-label="Clima e estação">
+      <div class="mv__regs" role="tablist">
+        {regioes.map((r, i) => <button type="button" role="tab" class:list={['mv__reg', i === 0 && 'is-on']} data-reg={r.chave} aria-selected={i === 0 ? 'true' : 'false'} title={r.nome}>{r.kanji}</button>)}
+      </div>
+      <p class="mv__p-eyebrow">Clima e estação</p>
+      <h3 class="mv__p-nome" data-p-nome>A Coroa</h3>
+      <div class="mv__p-agora"><span class="mv__p-icone" data-p-icone></span><div><b data-p-clima>—</b><small data-p-hora></small></div></div>
+      <p class="mv__p-narra" data-p-narra></p>
+      <p class="mv__p-efeito" data-p-efeito></p>
+      <ol class="mv__semana" data-p-semana></ol>
+      <p class="mv__p-nota">A Staff pode trocar o clima de um dia. O dia de clima vira às 6h.</p>
+      <div class="mv__quem" data-p-quem></div>
+      <div class="mv__legenda">
+        {['generais', 'veio', 'cacadores', 'ninguem'].map((f) => <span><i style={`--c:${M.faccoes[f].cor}`}></i>{M.faccoes[f].curto}</span>)}
+      </div>
+      <button type="button" class="mv__btn mv__ocultar" data-mv-ocultar hidden>Esconder meu Marcado do mapa</button>
+    </aside>
+  </div>
+</div>
+
+<script is:inline type="application/json" id="mv-dados" set:html={JSON.stringify(dados)}></script>
+<script>
+  import '../scripts/mapa-vivo.js';
+</script>
+
+<style is:global>
+  .mv { --mv-ink: #0b0a09; --mv-paper: #f3ead6; --mv-red: #ff3b2e; --mv-gold: #d6b46a; position: relative; border: 1px solid var(--line-2); background: #07080b; }
+  .mv:fullscreen { display: flex; flex-direction: column; }
+  .mv:fullscreen .mv__corpo { flex: 1; min-height: 0; }
+  .mv:fullscreen .mv__palco { height: 100%; aspect-ratio: auto; }
+  .mv__bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .mv__filtros { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; }
+  .mv__f { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border: 1px solid var(--line-2); background: transparent; color: var(--mute); font: 600 11px/1 var(--f-mono); letter-spacing: .1em; text-transform: uppercase; cursor: pointer; transition: color .2s, border-color .2s, background .2s; }
+  .mv__f i { width: 8px; height: 8px; border: 1px solid currentColor; transform: rotate(45deg); }
+  .mv__f.is-on { color: var(--bone); border-color: var(--mv-gold); background: rgba(214, 180, 106, .08); }
+  .mv__f.is-on i { background: var(--mv-red); border-color: var(--mv-red); }
+  .mv__f b { color: var(--mv-gold); font-weight: 700; }
+  .mv__hora { display: flex; align-items: center; gap: 10px; font: 600 13px var(--f-mono); color: var(--bone); }
+  .mv__hora [data-mv-ceu] { width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff4cf, #f0b443 60%, transparent 62%); box-shadow: 0 0 14px rgba(240, 180, 67, .7); }
+  .mv.is-noite .mv__hora [data-mv-ceu] { background: radial-gradient(circle at 65% 35%, transparent 38%, #dfe6ff 40%); box-shadow: 0 0 12px rgba(180, 200, 255, .5); }
+  .mv__hora [data-mv-periodo] { color: var(--mute); font-weight: 500; }
+  .mv__btn { padding: 8px 12px; border: 1px solid var(--line-2); background: transparent; color: var(--bone); font: 600 11px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; cursor: pointer; }
+  .mv__btn:hover { border-color: var(--mv-red); }
+  .mv__corpo { display: grid; grid-template-columns: minmax(0, 1fr) 300px; }
+  @media (max-width: 980px) { .mv__corpo { grid-template-columns: 1fr; } }
+  .mv__palco { position: relative; overflow: hidden; aspect-ratio: 16 / 10; cursor: grab; touch-action: none; background: #0c161d; outline: none; }
+  .mv__palco.is-arrastando { cursor: grabbing; }
+  .mv__mundo { position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: 16 / 10; transform-origin: 0 0; will-change: transform; }
+  .mv__mundo > img { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; pointer-events: none; }
+  .mv__svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+  .mv__marcos { position: absolute; inset: 0; }
+  .mv[data-sem-marcados] .mv-av, .mv[data-sem-marcados] .mv-grupo { display: none; }
+  .mv[data-sem-viagens] .mv-via, .mv[data-sem-viagens] .mv-rota { display: none; }
+  .mv[data-sem-criaturas] .mv-cri { display: none; }
+  .mv[data-sem-clima] .mv-clima { display: none; }
+  .mv[data-sem-territorios] .mv-pin { --dono: #f3ead6 !important; }
+  .mv[data-sem-territorios] .mv-pin__disp { display: none; }
+
+  /* lugares */
+  .mv-pin { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; cursor: pointer; color: var(--mv-paper); font: 600 calc(11px * var(--mv-txt, 1)) var(--f-body); white-space: nowrap; z-index: 2; }
+  .mv-pin__ponto { position: relative; width: 11px; height: 11px; border-radius: 50%; background: var(--dono); border: 2px solid #120f0c; box-shadow: 0 0 0 1.5px var(--mv-paper), 0 2px 6px rgba(0, 0, 0, .6); flex: none; }
+  .mv-pin--forum .mv-pin__ponto { border-radius: 2px; transform: rotate(45deg); }
+  .mv-pin--capital .mv-pin__ponto { width: 15px; height: 15px; }
+  .mv-pin--faccao .mv-pin__ponto { box-shadow: 0 0 0 1.5px var(--mv-red), 0 0 10px var(--mv-red); }
+  .mv-pin__nome { text-shadow: 0 0 3px #000, 0 0 6px #000, 0 1px 0 #000; transform: translateX(var(--lado, 0)); }
+  .mv-pin__disp { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; border: 2px dashed var(--mv-red); animation: mv-gira 6s linear infinite, mv-pulso 1.6s ease-in-out infinite; pointer-events: none; }
+  .mv-pin:hover .mv-pin__nome, .mv-pin:focus-visible .mv-pin__nome { color: #fff; }
+  .mv-pin:focus-visible { outline: 2px solid var(--mv-gold); outline-offset: 4px; }
+  @keyframes mv-gira { to { transform: rotate(360deg); } }
+  @keyframes mv-pulso { 50% { opacity: .35; } }
+
+  /* Marcados */
+  .mv-grupo { position: absolute; z-index: 3; }
+  .mv-av { position: absolute; width: calc(30px * var(--mv-av, 1)); height: calc(30px * var(--mv-av, 1)); margin: calc(-15px * var(--mv-av, 1)) 0 0 calc(-15px * var(--mv-av, 1)); border-radius: 50%; border: 2px solid var(--cor, var(--mv-paper)); background: var(--cor, #333) center / cover no-repeat; box-shadow: 0 3px 8px rgba(0, 0, 0, .7); display: grid; place-items: center; font: 700 11px var(--f-mono); color: #0b0a09; cursor: pointer; padding: 0; transition: transform .25s cubic-bezier(.2, .8, .2, 1); animation: mv-chega .6s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 40ms); }
+  .mv-av:hover, .mv-av:focus-visible { transform: scale(1.35); z-index: 5; outline: none; }
+  .mv-av--eu::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid var(--mv-red); animation: mv-pulso 1.4s ease-in-out infinite; }
+  .mv-av--mais { background: #120f0c; color: var(--mv-gold); border-color: var(--mv-gold); font-size: 10px; }
+  @keyframes mv-chega { from { opacity: 0; transform: scale(.3) translateY(8px); } }
+  .mv-via { position: absolute; z-index: 4; transition: left 1s linear, top 1s linear; }
+  .mv-via .mv-av { animation: none; }
+  .mv-via__modo { position: absolute; left: 14px; top: -24px; padding: 2px 6px; background: rgba(11, 10, 9, .85); border: 1px solid var(--mv-gold); color: var(--mv-paper); font: 600 9.5px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+
+  /* criaturas */
+  .mv-cri { position: absolute; z-index: 4; width: 30px; height: 30px; margin: -38px 0 0 -6px; padding: 0; border: 0; background: none; cursor: pointer; }
+  .mv-cri svg { width: 100%; height: 100%; filter: drop-shadow(0 0 6px rgba(255, 59, 46, .9)); animation: mv-bate 1.2s ease-in-out infinite; }
+  .mv-cri b { position: absolute; right: -6px; bottom: -2px; min-width: 15px; height: 15px; padding: 0 2px; background: var(--mv-red); color: #fff; font: 700 9px/15px var(--f-mono); text-align: center; border-radius: 2px; }
+  @keyframes mv-bate { 50% { transform: scale(1.12) rotate(-4deg); } }
+
+  /* Fosso (corte por baixo dos Veios) */
+  .mv__fosso { position: absolute; right: 1.2%; bottom: 2.5%; width: 16.5%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #3b2616 0%, #170f0a 60%, #0a0806 100%); border: 2px dashed var(--mv-red); box-shadow: 0 0 0 6px rgba(0, 0, 0, .35), inset 0 0 40px #000; z-index: 2; }
+  .mv__fosso-t { position: absolute; left: 50%; top: -2.2em; transform: translateX(-50%); font: 700 calc(20px * var(--mv-txt, 1)) 'Grenze Gotisch', var(--f-display); color: var(--mv-paper); text-shadow: 0 0 4px #000, 0 2px 0 #000; white-space: nowrap; }
+  .mv__fosso-t small { font: 500 calc(10px * var(--mv-txt, 1)) var(--f-mono); color: var(--mute); margin-left: 6px; }
+  .mv__fosso .mv-pin { font-size: calc(10px * var(--mv-txt, 1)); }
+  .mv__fosso .mv-pin__ponto { width: 9px; height: 9px; }
+  .mv__fosso.is-gas { box-shadow: 0 0 0 6px rgba(0, 0, 0, .35), inset 0 0 60px rgba(120, 200, 80, .55); }
+
+  /* noite e clima (SVG) */
+  .mv-noite { transition: opacity 1.2s; }
+  .mv-luz { animation: mv-tremula 3s ease-in-out infinite; }
+  @keyframes mv-tremula { 50% { opacity: .65; } }
+  .mv-nevoa { animation: mv-vaga 18s ease-in-out infinite alternate; }
+  @keyframes mv-vaga { to { transform: translateX(40px); } }
+  .mv-brilho { animation: mv-pisca 2.4s ease-in-out infinite; animation-delay: var(--d); }
+  @keyframes mv-pisca { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+  .mv-cinza { animation: mv-cai 7s linear infinite; animation-delay: var(--d); }
+  @keyframes mv-cai { from { transform: translate(0, -30px); opacity: 0; } 15% { opacity: .9; } to { transform: translate(-40px, 60px); opacity: 0; } }
+  .mv-mare { animation: mv-pulso 3s ease-in-out infinite; }
+  .mv-rota { stroke-dasharray: 2 9; animation: mv-anda 1.2s linear infinite; }
+  @keyframes mv-anda { to { stroke-dashoffset: -11; } }
+  @media (prefers-reduced-motion: reduce) { .mv *, .mv *::after { animation: none !important; transition: none !important; } }
+
+  .mv__zoom { position: absolute; left: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 4px; z-index: 6; }
+  .mv__zoom button { width: 34px; height: 34px; border: 1px solid var(--line-2); background: rgba(11, 10, 9, .85); color: var(--bone); font: 600 16px var(--f-mono); cursor: pointer; }
+  .mv__zoom button:hover { border-color: var(--mv-gold); }
+  .mv__dica { position: absolute; z-index: 10; max-width: 280px; padding: 12px 14px; background: rgba(11, 10, 9, .94); border: 1px solid var(--mv-gold); color: var(--bone); font: 13px/1.45 var(--f-body); pointer-events: none; box-shadow: 0 10px 30px rgba(0, 0, 0, .6); }
+  .mv__dica b { display: block; font: 700 15px var(--f-display); color: #fff; margin-bottom: 4px; }
+  .mv__dica small { display: block; margin-top: 6px; font: 600 10.5px var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--mv-gold); }
+  .mv__dica .mv-dono { display: inline-flex; align-items: center; gap: 6px; }
+  .mv__dica .mv-dono i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+  .mv__aviso { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); margin: 0; padding: 6px 12px; background: rgba(255, 59, 46, .92); color: #fff; font: 600 11px var(--f-mono); letter-spacing: .06em; z-index: 7; white-space: nowrap; }
+
+  /* painel */
+  .mv__painel { height: 0; min-height: 100%; border-left: 1px solid var(--line); padding: 16px; display: flex; flex-direction: column; gap: 10px; background: linear-gradient(180deg, rgba(214, 180, 106, .05), transparent 40%); max-height: 100%; overflow: auto; }
+  @media (max-width: 980px) { .mv__painel { height: auto; border-left: 0; border-top: 1px solid var(--line); } }
+  .mv__regs { display: flex; gap: 4px; }
+  .mv__reg { flex: 1; padding: 8px 0; border: 1px solid var(--line-2); background: transparent; color: var(--mute); font: 800 17px 'Shippori Mincho B1', serif; cursor: pointer; }
+  .mv__reg.is-on { color: var(--mv-red); border-color: var(--mv-red); background: rgba(255, 59, 46, .08); }
+  .mv__p-eyebrow { margin: 6px 0 0; font: 600 10.5px var(--f-mono); letter-spacing: .16em; text-transform: uppercase; color: var(--mv-red); }
+  .mv__p-nome { margin: 0; font: 700 26px/1.05 'Grenze Gotisch', var(--f-display); color: var(--bone); }
+  .mv__p-agora { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-block: 1px solid var(--line); }
+  .mv__p-agora b { display: block; font: 700 18px var(--f-display); color: #fff; }
+  .mv__p-agora small { font: 500 11px var(--f-mono); color: var(--mute); }
+  .mv__p-icone svg { width: 40px; height: 40px; }
+  .mv__p-narra { margin: 0; font: italic 14px/1.5 var(--f-display); color: var(--bone-2); }
+  .mv__p-efeito { margin: 0; font: 12.5px/1.45 var(--f-body); color: var(--mv-gold); }
+  .mv__semana { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; }
+  .mv__semana li { display: grid; grid-template-columns: 64px 24px 1fr; align-items: center; gap: 8px; padding: 6px 8px; font: 12.5px var(--f-body); color: var(--bone-2); border-left: 2px solid transparent; }
+  .mv__semana li.is-hoje { border-left-color: var(--mv-red); background: rgba(255, 59, 46, .08); color: #fff; }
+  .mv__semana li span:first-child { font: 600 10.5px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
+  .mv__semana svg { width: 20px; height: 20px; }
+  .mv__p-nota { margin: 0; font: 11px/1.4 var(--f-body); color: var(--mute); }
+  .mv__quem { display: flex; flex-wrap: wrap; gap: 4px; }
+  .mv__quem:empty { display: none; }
+  .mv__quem p { flex-basis: 100%; margin: 6px 0 2px; font: 600 10.5px var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--mute); }
+  .mv__quem span { padding: 3px 8px; border: 1px solid var(--line-2); font: 12px var(--f-body); color: var(--bone-2); }
+  .mv__legenda { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line); font: 11.5px var(--f-body); color: var(--bone-2); }
+  .mv__legenda span { display: inline-flex; align-items: center; gap: 6px; }
+  .mv__legenda i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); border: 1.5px solid #120f0c; box-shadow: 0 0 0 1px var(--mv-paper); }
+</style>

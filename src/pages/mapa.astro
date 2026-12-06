@@ -6,6 +6,7 @@ import SectionHead from '../components/SectionHead.astro';
 import ImageSlot from '../components/ImageSlot.astro';
 import Table from '../components/Table.astro';
 import NextPage from '../components/NextPage.astro';
+import MapaVivo from '../components/MapaVivo.astro';
 import { zonasMana, lugaresRegras, lugares, viagem, slugify } from '../data/canon.js';
 
 const nomeMana = Object.fromEntries(zonasMana.map((z) => [z.grau, z.nome]));
@@ -30,7 +31,7 @@ const titulo = (n) => { const m = n.match(/^(A|O|Os) (.+)$/); return m ? `${m[1]
 
 const modosCurtos = ['A pé', 'Montaria', 'Trilho', 'Vassoura', 'Voo', 'Portal'];
 
-const abas = [['zonas', 'Zonas de mana'], ['placas', 'As placas'], ...lugares.map((r) => [slugify(r.nome), r.nome]), ['viagem', 'Viagem']];
+const abas = [['agora', 'Agora'], ['zonas', 'Zonas de mana'], ['placas', 'As placas'], ...lugares.map((r) => [slugify(r.nome), r.nome]), ['viagem', 'Viagem']];
 ---
 <Base title="Mapa de Diamond" slug="mapa" description="Os 51 canais de RP de Diamond, o grau de mana de cada um, onde há perigo, minas, mercado e terras, e quanto tempo se leva entre as regiões.">
   <PageHero
@@ -44,7 +45,14 @@ const abas = [['zonas', 'Zonas de mana'], ['placas', 'As placas'], ...lugares.ma
 
   <PageNav items={abas} />
 
-  <section class="sec" id="zonas">
+  <section class="sec" id="agora">
+    <div class="wrap">
+      <SectionHead num="00" label="Agora" title="Diamond <em>agora</em>." lead="Onde cada Marcado está, quem está na estrada, quem domina cada lugar, as criaturas soltas e o clima de cada região. Atualiza sozinho a cada minuto." />
+      <MapaVivo />
+    </div>
+  </section>
+
+  <section class="sec sec--line" id="zonas">
     <div class="wrap">
       <SectionHead num="01" label="Zonas de mana" title="Onde a mana <em>respira</em>, e onde morreu." lead="Diamond secou de forma desigual. O grau de mana do lugar muda o Treino de Controle, a Concentração em combate e a Respiração de Mana." />
       <div class="zones">

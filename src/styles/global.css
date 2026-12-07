@@ -66,11 +66,11 @@ ul, ol { padding: 0; list-style: none; }
 /* grão e guias */
 body::after {
   content: '';
-  position: fixed; inset: -50%;
+  position: fixed; inset: 0;
   z-index: 90; pointer-events: none;
   opacity: 0.07;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  animation: grain 1.2s steps(6) infinite;
+  /* parado: animar uma camada da tela inteira repintava tudo 5 vezes por segundo (lag em PC fraco) */
 }
 @keyframes grain {
   0% { transform: translate(0, 0); } 20% { transform: translate(-3%, 2%); } 40% { transform: translate(2%, -3%); }
@@ -880,3 +880,18 @@ html { overflow-x: clip; }
   .hscroll__intro, .region-card:last-child { align-self: center; }
 }
 :root { color-scheme: dark; }
+
+/* ---------------------------------------------------------------- Modo Leve */
+/* html.leve: sem grão, animações em loop tocam uma vez e param, sem desfoque de fundo. Liga sozinho no celular. */
+.leve body::after { display: none; }
+.leve *, .leve *::before, .leve *::after { animation-iteration-count: 1 !important; }
+.leve .marquee__track { animation: none !important; }
+.leve * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+.leve-btn { gap: 10px; text-align: left; }
+.leve-btn__k { font-family: var(--f-kanji); color: var(--mana); }
+.leve-btn b { font-weight: 600; color: var(--bone-2); margin-left: 6px; }
+.leve-btn[aria-pressed='true'] { border-color: var(--mana); }
+.leve-btn[aria-pressed='true'] b { color: var(--mana); }
+.leve-nota { margin-top: 6px; color: var(--bone-2); max-width: 34ch; line-height: 1.5; }
+.leve-box { margin-top: 22px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.leve-box .leve-nota { margin-top: 0; }

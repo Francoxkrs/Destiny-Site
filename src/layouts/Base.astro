@@ -66,6 +66,17 @@ const busca = {
           if (sessionStorage.getItem('bd-nav')) d.classList.add('is-entering');
         } catch (e) { d.classList.add('no-preloader'); }
         if (matchMedia('(prefers-reduced-motion: reduce)').matches) d.classList.add('no-preloader');
+        // Modo Leve: escolha salva no navegador; sem escolha, liga sozinho no celular, em PC fraco ou com economia de dados.
+        var leve = null;
+        try { leve = localStorage.getItem('bd-leve'); } catch (e) {}
+        if (leve !== '1' && leve !== '0') {
+          var n = navigator, c = n.connection || {};
+          leve = (matchMedia('(pointer: coarse)').matches || matchMedia('(max-width: 820px)').matches
+            || (n.deviceMemory && n.deviceMemory <= 2) || (n.hardwareConcurrency && n.hardwareConcurrency <= 2)
+            || c.saveData) ? '1' : '0';
+          d.setAttribute('data-leve-auto', '');
+        }
+        if (leve === '1') d.classList.add('leve', 'no-preloader');
         // Garantia: se os scripts falharem, mostra tudo depois de 4 s.
         setTimeout(function () { if (!window.__bdReady) { d.classList.add('reveal-all', 'no-preloader'); d.classList.remove('is-entering'); } }, 4000);
       })();
@@ -163,6 +174,12 @@ const busca = {
             <a class="btn" href="/faq/">Dúvidas</a>
             <a class="btn" href="/comandos/">Comandos do bot</a>
             <a class="btn" href={site.discord} target={discordExterno ? '_blank' : undefined} rel="noopener">Entrar no Discord</a>
+          </div>
+          <div class="leve-box">
+            <button class="btn leve-btn" type="button" data-leve-toggle aria-pressed="false">
+              <span class="leve-btn__k" aria-hidden="true">軽</span><span class="leve-btn__t">Modo Leve <b data-leve-estado>Desligado</b></span>
+            </button>
+            <p class="leve-nota t-label" data-leve-nota>Corta grão, rolagem suave e animações em loop. Liga sozinho no celular.</p>
           </div>
         </div>
       </div>

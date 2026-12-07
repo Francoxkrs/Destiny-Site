@@ -38,9 +38,9 @@ const dados = {
   <div class="mv__corpo">
     <div class="mv__palco" data-mv-palco tabindex="0" aria-label="Mapa de Diamond. Arraste para mover e use a roda do mouse para aproximar.">
       <div class="mv__mundo" data-mv-mundo>
-        <img class="mv__arte mv__arte--dia" src="/img/mapa-vivo/diamond.webp" srcset="/img/mapa-vivo/diamond-1600.webp 1600w, /img/mapa-vivo/diamond.webp 3200w" sizes="(max-width: 900px) 200vw, 100vw" width={M.largura} height={M.altura} alt="Mapa pintado do Reino de Diamond com as quatro terras e o Fosso" draggable="false" />
-        <img class="mv__arte mv__arte--noite" data-src="/img/mapa-vivo/diamond-noite.webp" data-srcset="/img/mapa-vivo/diamond-noite-1600.webp 1600w, /img/mapa-vivo/diamond-noite.webp 3200w" sizes="(max-width: 900px) 200vw, 100vw" width={M.largura} height={M.altura} alt="" aria-hidden="true" draggable="false" />
-        <img class="mv__arte mv__arte--inverno" data-src="/img/mapa-vivo/diamond-inverno.webp" data-srcset="/img/mapa-vivo/diamond-inverno-1600.webp 1600w, /img/mapa-vivo/diamond-inverno.webp 3200w" sizes="(max-width: 900px) 200vw, 100vw" width={M.largura} height={M.altura} alt="" aria-hidden="true" draggable="false" />
+        <img class="mv__arte mv__arte--dia" src="/img/mapa-vivo/diamond.webp" srcset="/img/mapa-vivo/diamond-1600.webp 1600w, /img/mapa-vivo/diamond.webp 3200w" sizes="(max-width: 900px) 1600px, 100vw" width={M.largura} height={M.altura} alt="Mapa pintado do Reino de Diamond com as quatro terras e o Fosso" draggable="false" />
+        <img class="mv__arte mv__arte--noite" data-src="/img/mapa-vivo/diamond-noite.webp" data-srcset="/img/mapa-vivo/diamond-noite-1600.webp 1600w, /img/mapa-vivo/diamond-noite.webp 3200w" sizes="(max-width: 900px) 1600px, 100vw" width={M.largura} height={M.altura} alt="" aria-hidden="true" draggable="false" />
+        <img class="mv__arte mv__arte--inverno" data-src="/img/mapa-vivo/diamond-inverno.webp" data-srcset="/img/mapa-vivo/diamond-inverno-1600.webp 1600w, /img/mapa-vivo/diamond-inverno.webp 3200w" sizes="(max-width: 900px) 1600px, 100vw" width={M.largura} height={M.altura} alt="" aria-hidden="true" draggable="false" />
         <svg class="mv__svg" data-mv-svg viewBox={`0 0 ${M.largura} ${M.altura}`} aria-hidden="true"></svg>
         <div class="mv__marcos" data-mv-marcos></div>
         <div class="mv__fosso" data-mv-fosso>
@@ -122,8 +122,14 @@ const dados = {
   .mv__palco.is-arrastando { cursor: grabbing; }
   .mv__mundo { position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: 16 / 10; transform-origin: 0 0; will-change: transform; }
   .mv__arte { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; pointer-events: none; transition: opacity 1.4s ease; }
-  .mv__arte--noite, .mv__arte--inverno { opacity: 0; }
-  .mv[data-arte="noite"] .mv__arte--noite, .mv[data-arte="inverno"] .mv__arte--inverno { opacity: 1; }
+  /* só a arte do céu atual (e a que está saindo) fica na tela: três imagens grandes compostas pesavam demais */
+  .mv__arte--noite, .mv__arte--inverno { display: none; opacity: 0; }
+  .mv__arte.is-saindo { display: block; }
+  .mv[data-arte="noite"] .mv__arte--noite, .mv[data-arte="inverno"] .mv__arte--inverno { display: block; opacity: 1; animation: mv-surge 1.4s ease both; }
+  .mv[data-arte="noite"] .mv__arte--dia:not(.is-saindo), .mv[data-arte="inverno"] .mv__arte--dia:not(.is-saindo) { display: none; }
+  .mv[data-arte="dia"] .mv__arte--dia { animation: mv-surge 1.4s ease both; }
+  .mv__arte.is-saindo { z-index: -1; }
+  @keyframes mv-surge { from { opacity: 0; } }
   .mv__svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
   .mv__marcos { position: absolute; inset: 0; }
   .mv[data-sem-marcados] .mv-av, .mv[data-sem-marcados] .mv-grupo { display: none; }
@@ -137,13 +143,13 @@ const dados = {
   .mv-pin { position: absolute; display: flex; align-items: center; gap: 5px; padding: 0; border: 0; background: none; cursor: pointer; color: var(--mv-ink); font: italic calc(12px * var(--mv-txt, 1)) 'IM Fell English', serif; white-space: nowrap; z-index: 2; }
   .mv-pin__ponto { position: relative; width: calc(10px * var(--mv-av, 1)); height: calc(10px * var(--mv-av, 1)); border-radius: 50%; background: var(--dono); border: 1.6px solid var(--mv-ink); box-shadow: 0 0 0 1.6px #f3ead6; flex: none; }
   .mv-pin--forum .mv-pin__ponto { border-radius: 1px; transform: rotate(45deg); }
-  .mv-pin--capital .mv-pin__ponto { width: 13px; height: 13px; }
+  .mv-pin--capital .mv-pin__ponto { width: calc(13px * var(--mv-av, 1)); height: calc(13px * var(--mv-av, 1)); }
   .mv-pin--faccao .mv-pin__ponto { box-shadow: 0 0 0 1.6px #f3ead6, 0 0 0 3.2px var(--mv-red); }
   .mv-pin__nome { opacity: 0; transform: translateX(-4px); transition: opacity .2s, transform .2s; color: var(--mv-ink); text-shadow: 0 0 2px #f3ead6, 0 0 2px #f3ead6, 0 0 3px #f3ead6, 0 0 5px #f3ead6; pointer-events: none; }
   .mv--perto .mv-pin__nome, .mv-pin:hover .mv-pin__nome, .mv-pin:focus-visible .mv-pin__nome, .mv-pin.is-sel .mv-pin__nome { opacity: 1; transform: none; }
   .mv--perto .mv-pin--cidade:not(:hover):not(.is-sel) .mv-pin__nome { opacity: 0; }
   .mv-pin.is-sel .mv-pin__ponto { box-shadow: 0 0 0 1.6px #f3ead6, 0 0 0 4px var(--mv-red); }
-  .mv-pin__disp { position: absolute; left: 5px; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; border: 2px dashed var(--mv-red); animation: mv-gira 6s linear infinite, mv-pulso 1.6s ease-in-out infinite; pointer-events: none; }
+  .mv-pin__disp { position: absolute; left: 5px; top: 50%; width: calc(30px * var(--mv-av, 1)); height: calc(30px * var(--mv-av, 1)); margin: calc(-15px * var(--mv-av, 1)) 0 0 calc(-15px * var(--mv-av, 1)); border-radius: 50%; border: 2px dashed var(--mv-red); animation: mv-gira 6s linear infinite, mv-pulso 1.6s ease-in-out infinite; pointer-events: none; }
   .mv-pin:focus-visible { outline: 2px solid var(--mv-red); outline-offset: 4px; }
   .mv[data-arte="noite"] .mv-pin__ponto { box-shadow: 0 0 0 1.6px #f3ead6, 0 0 8px rgba(255, 216, 144, .8); }
   @keyframes mv-gira { to { transform: rotate(360deg); } }
@@ -151,17 +157,17 @@ const dados = {
 
   /* Marcados: retrato em moldura de papel, como um selo colado no mapa */
   .mv-grupo { position: absolute; z-index: 3; }
-  .mv-av { position: absolute; width: calc(28px * var(--mv-av, 1)); height: calc(28px * var(--mv-av, 1)); margin: calc(-14px * var(--mv-av, 1)) 0 0 calc(-14px * var(--mv-av, 1)); border-radius: 50%; border: 2px solid #f3ead6; outline: 1.4px solid var(--cor, var(--mv-ink)); background: var(--cor, #8a7a66) center / cover no-repeat; box-shadow: 0 2px 5px rgba(42, 33, 24, .55); display: grid; place-items: center; font: 700 10px 'Cinzel', serif; color: #2a2118; cursor: pointer; padding: 0; transition: transform .25s cubic-bezier(.2, .8, .2, 1); animation: mv-chega .6s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 40ms); }
+  .mv-av { position: absolute; width: calc(28px * var(--mv-av, 1)); height: calc(28px * var(--mv-av, 1)); margin: calc(-14px * var(--mv-av, 1)) 0 0 calc(-14px * var(--mv-av, 1)); border-radius: 50%; border: 2px solid #f3ead6; outline: 1.4px solid var(--cor, var(--mv-ink)); background: var(--cor, #8a7a66) center / cover no-repeat; box-shadow: 0 2px 5px rgba(42, 33, 24, .55); display: grid; place-items: center; font: 700 calc(10px * var(--mv-av, 1)) 'Cinzel', serif; color: #2a2118; cursor: pointer; padding: 0; transition: transform .25s cubic-bezier(.2, .8, .2, 1); animation: mv-chega .6s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 40ms); }
   .mv-av:hover, .mv-av:focus-visible { transform: scale(1.35); z-index: 5; outline-color: var(--mv-red); }
   .mv-av--eu::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid var(--mv-red); animation: mv-pulso 1.4s ease-in-out infinite; }
-  .mv-av--mais { background: var(--mv-paper); color: var(--mv-red); outline-color: var(--mv-ink); font-size: 10px; }
+  .mv-av--mais { background: var(--mv-paper); color: var(--mv-red); outline-color: var(--mv-ink); }
   @keyframes mv-chega { from { opacity: 0; transform: scale(.3) translateY(8px); } }
   .mv-via { position: absolute; z-index: 4; transition: left 1s linear, top 1s linear; }
   .mv-via .mv-av { animation: none; }
-  .mv-via__modo { position: absolute; left: 14px; top: -24px; padding: 2px 7px; background: var(--mv-paper); border: 1.2px solid var(--mv-ink); color: var(--mv-ink); font: italic calc(11px * var(--mv-txt, 1)) 'IM Fell English', serif; white-space: nowrap; box-shadow: 1px 1px 0 var(--mv-ink); }
+  .mv-via__modo { position: absolute; left: calc(14px * var(--mv-av, 1)); top: calc(-24px * var(--mv-av, 1)); padding: 2px 7px; background: var(--mv-paper); border: 1.2px solid var(--mv-ink); color: var(--mv-ink); font: italic calc(11px * var(--mv-txt, 1)) 'IM Fell English', serif; white-space: nowrap; box-shadow: 1px 1px 0 var(--mv-ink); }
 
   /* criaturas: selo vermelho com garra */
-  .mv-cri { position: absolute; z-index: 4; width: 28px; height: 28px; margin: -36px 0 0 -6px; padding: 0; border: 0; background: none; cursor: pointer; }
+  .mv-cri { position: absolute; z-index: 4; width: calc(28px * var(--mv-av, 1)); height: calc(28px * var(--mv-av, 1)); margin: calc(-36px * var(--mv-av, 1)) 0 0 calc(-6px * var(--mv-av, 1)); padding: 0; border: 0; background: none; cursor: pointer; }
   .mv-cri svg { width: 100%; height: 100%; filter: drop-shadow(0 1px 2px rgba(42, 33, 24, .7)); animation: mv-bate 1.2s ease-in-out infinite; }
   .mv-cri b { position: absolute; right: -6px; bottom: -2px; min-width: 15px; height: 15px; padding: 0 2px; background: var(--mv-paper); border: 1px solid var(--mv-red); color: var(--mv-red); font: 700 9px/13px 'Cinzel', serif; text-align: center; }
   @keyframes mv-bate { 50% { transform: scale(1.12) rotate(-4deg); } }
@@ -189,6 +195,16 @@ const dados = {
   .mv-mare { animation: mv-pulso 3s ease-in-out infinite; }
   .mv-rota { stroke-dasharray: 2 9; animation: mv-anda 1.2s linear infinite; }
   @keyframes mv-anda { to { stroke-dashoffset: -11; } }
+  /* arrastando ou dando zoom: tudo parado, o navegador só move a camada */
+  .mv.is-movendo *, .mv.is-movendo *::after { animation-play-state: paused !important; }
+  .mv.is-movendo .mv-pin__nome { transition: none; }
+  /* aparelho leve (celular, tela pequena, poucos núcleos): sem misturas de cor nem sombras borradas */
+  .mv--leve .mv__svg * { mix-blend-mode: normal !important; }
+  .mv--leve .mv-cri svg { filter: none; }
+  .mv--leve .mv-av { box-shadow: none; }
+  .mv--leve .mv-pin__nome { text-shadow: 0 0 2px #f3ead6, 0 0 2px #f3ead6; }
+  .mv--leve .mv-pin__disp { animation: mv-pulso 1.6s ease-in-out infinite; }
+  .mv--leve .mv__fosso { box-shadow: 0 0 0 4px #efe3c4, 0 0 0 5.5px var(--mv-ink); }
   @media (prefers-reduced-motion: reduce) { .mv *, .mv *::after { animation: none !important; transition: none !important; } }
 
   .mv__zoom { position: absolute; left: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 4px; z-index: 6; }
@@ -200,7 +216,7 @@ const dados = {
   .mv__aviso { position: absolute; left: 50%; top: 12px; transform: translateX(-50%) rotate(-1deg); margin: 0; padding: 5px 12px; background: var(--mv-red); color: #f6e9d6; font: 700 11px 'Cinzel', serif; letter-spacing: .06em; z-index: 7; white-space: nowrap; box-shadow: 2px 2px 0 rgba(42, 33, 24, .6); }
 
   /* cartão do lugar (abre no clique) */
-  .mv__cartao { position: absolute; top: 12px; right: 12px; bottom: 12px; width: min(330px, calc(100% - 24px)); z-index: 9; display: flex; flex-direction: column; background: var(--mv-paper); border: 2px solid var(--mv-ink); box-shadow: 4px 4px 0 rgba(42, 33, 24, .75); overflow: auto; animation: mv-abre .35s cubic-bezier(.2, .8, .2, 1); }
+  .mv__cartao { --mv-av: 1; --mv-txt: 1; position: absolute; top: 12px; right: 12px; bottom: 12px; width: min(330px, calc(100% - 24px)); z-index: 9; display: flex; flex-direction: column; background: var(--mv-paper); border: 2px solid var(--mv-ink); box-shadow: 4px 4px 0 rgba(42, 33, 24, .75); overflow: auto; animation: mv-abre .35s cubic-bezier(.2, .8, .2, 1); }
   @keyframes mv-abre { from { opacity: 0; transform: translateX(16px); } }
   .mv__cartao[hidden] { display: none; }
   .mv__cartao-x { position: absolute; right: 6px; top: 6px; z-index: 2; width: 30px; height: 30px; border: 1.4px solid var(--mv-ink); background: var(--mv-paper); color: var(--mv-ink); font: 700 18px/1 'Cinzel', serif; cursor: pointer; }
@@ -221,6 +237,29 @@ const dados = {
   .mv__cartao-quem p { flex-basis: 100%; margin: 4px 0 0; font: 700 10.5px 'Cinzel', serif; letter-spacing: .12em; text-transform: uppercase; color: var(--mv-ink-2); }
   .mv__cartao-quem .mv-av { position: relative; margin: 0; animation: none; }
   .mv__cartao-acoes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+
+  /* celular: barra que rola de lado, mapa alto, cartão como folha que sobe de baixo */
+  @media (max-width: 760px) {
+    .mv__bar { flex-wrap: nowrap; overflow-x: auto; gap: 8px; padding: 8px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .mv__bar::-webkit-scrollbar { display: none; }
+    .mv__filtros { flex-wrap: nowrap; flex: none; }
+    .mv__f, .mv__btn { padding: 8px 10px; flex: none; }
+    .mv__hora { flex: none; order: -1; }
+    .mv__hora [data-mv-periodo] { display: none; }
+    .mv__ceu { flex: none; }
+    .mv__palco { aspect-ratio: auto; height: min(74vh, 640px); height: min(74svh, 640px); }
+    .mv__zoom { left: 8px; bottom: 8px; }
+    .mv__zoom button { width: 40px; height: 40px; font-size: 18px; }
+    .mv__aviso { top: 8px; font-size: 10px; max-width: calc(100% - 16px); white-space: normal; text-align: center; }
+    .mv__cartao { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 64%; border-width: 2px 0 0; box-shadow: 0 -6px 18px rgba(42, 33, 24, .45); animation-name: mv-sobe; }
+    .mv__cartao-arte { aspect-ratio: 16 / 6; }
+    .mv__cartao-nome { font-size: 23px; }
+    .mv__cartao-x { width: 38px; height: 38px; }
+    .mv__fosso-t { font-size: calc(15px * var(--mv-txt, 1)); }
+    .mv__dica { display: none; }
+    .mv__p-nome { font-size: 24px; }
+  }
+  @keyframes mv-sobe { from { opacity: 0; transform: translateY(30px); } }
 
   /* painel */
   .mv__painel { height: 0; min-height: 100%; border-left: 1.5px solid var(--mv-ink); padding: 14px; display: flex; flex-direction: column; gap: 10px; background: var(--mv-paper); max-height: 100%; overflow: auto; }

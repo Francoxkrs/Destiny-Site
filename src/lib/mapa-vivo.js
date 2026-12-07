@@ -125,7 +125,7 @@ export async function retrato(db, guildId, quem, agora = new Date()) {
     if (!regiao) continue;
     // último canal de RP onde escreveu (o bot grava em estado.ultimoCanal): põe o retrato no lugar exato
     const uc = d.estado?.ultimoCanal; let canal;
-    if (uc?.canalId && agora - new Date(uc.em) < CANAL_VALE) { const ch = canalChave.get(uc.canalId); if (ch?.startsWith(`${regiao}/`)) canal = ch.slice(regiao.length + 1); }
+    if (uc?.em && agora - new Date(uc.em) < CANAL_VALE) { const ch = uc.regiao && uc.canal ? `${uc.regiao}/${uc.canal}` : canalChave.get(uc.canalId); if (ch?.startsWith(`${regiao}/`)) canal = ch.slice(regiao.length + 1); }
     marcados.push({ ...base, regiao, canal });
   }
 

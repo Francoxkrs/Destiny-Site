@@ -9,8 +9,8 @@ const regioes = ['coroa', 'lapidario', 'veios', 'fosso', 'fronteira'].map((c) =>
 const dados = {
   largura: M.largura, altura: M.altura,
   regioes: M.regioes.map(({ chave, nome, contorno }) => ({ chave, nome, contorno })),
-  lugares: M.lugares.map(({ regiao, nome, canal, x, y, emoji, texto, faccao, perigo, forum }) => ({ regiao, nome, canal, x, y, emoji, texto, faccao, perigo, forum })),
-  fosso: M.fosso.map(({ nome, canal, u, v, emoji, texto, faccao, perigo, forum }) => ({ nome, canal, u, v, emoji, texto, faccao, perigo, forum })),
+  lugares: M.lugares.map(({ regiao, nome, slug, canal, x, y, emoji, texto, faccao, perigo, forum }) => ({ regiao, nome, slug, canal, x, y, emoji, texto, faccao, perigo, forum })),
+  fosso: M.fosso.map(({ nome, slug, canal, u, v, emoji, texto, faccao, perigo, forum }) => ({ nome, slug, canal, u, v, emoji, texto, faccao, perigo, forum })),
   estradas: M.estradas.map(({ de, para, nome, trilho, pontos }) => ({ de, para, nome, trilho, pontos })),
   territorios: M.territorios.map(({ chave, regiao, canal, lugar, nome, trancado }) => ({ chave, regiao, canal, lugar, nome, trancado })),
   faccoes: M.faccoes, climas: M.climas, nomeRegiao: M.nomeRegiao, modos: M.modos, regiaoLista: regioes,
@@ -26,13 +26,21 @@ const dados = {
       <button type="button" class="mv__f is-on" data-camada="clima" aria-pressed="true"><i></i>Clima</button>
     </div>
     <div class="mv__hora"><span data-mv-ceu aria-hidden="true"></span><b data-mv-hora>--:--</b><span data-mv-periodo></span></div>
+    <div class="mv__ceu" role="group" aria-label="Céu do mapa">
+      <button type="button" class="mv__btn is-on" data-ceu="auto" aria-pressed="true">Agora</button>
+      <button type="button" class="mv__btn" data-ceu="dia" aria-pressed="false">Dia</button>
+      <button type="button" class="mv__btn" data-ceu="noite" aria-pressed="false">Noite</button>
+      <button type="button" class="mv__btn" data-ceu="inverno" aria-pressed="false">Inverno</button>
+    </div>
     <button type="button" class="mv__btn" data-mv-cheia>Tela cheia</button>
   </div>
 
   <div class="mv__corpo">
     <div class="mv__palco" data-mv-palco tabindex="0" aria-label="Mapa de Diamond. Arraste para mover e use a roda do mouse para aproximar.">
       <div class="mv__mundo" data-mv-mundo>
-        <img src="/img/mapa-vivo/diamond.webp" srcset="/img/mapa-vivo/diamond-1600.webp 1600w, /img/mapa-vivo/diamond.webp 3200w" sizes="(max-width: 900px) 200vw, 100vw" width={M.largura} height={M.altura} alt="Mapa pintado de Diamond com as cinco regiões" draggable="false" />
+        <img class="mv__arte mv__arte--dia" src="/img/mapa-vivo/diamond.webp" srcset="/img/mapa-vivo/diamond-1600.webp 1600w, /img/mapa-vivo/diamond.webp 3200w" sizes="(max-width: 900px) 200vw, 100vw" width={M.largura} height={M.altura} alt="Mapa pintado do Reino de Diamond com as quatro terras e o Fosso" draggable="false" />
+        <img class="mv__arte mv__arte--noite" data-src="/img/mapa-vivo/diamond-noite.webp" data-srcset="/img/mapa-vivo/diamond-noite-1600.webp 1600w, /img/mapa-vivo/diamond-noite.webp 3200w" sizes="(max-width: 900px) 200vw, 100vw" width={M.largura} height={M.altura} alt="" aria-hidden="true" draggable="false" />
+        <img class="mv__arte mv__arte--inverno" data-src="/img/mapa-vivo/diamond-inverno.webp" data-srcset="/img/mapa-vivo/diamond-inverno-1600.webp 1600w, /img/mapa-vivo/diamond-inverno.webp 3200w" sizes="(max-width: 900px) 200vw, 100vw" width={M.largura} height={M.altura} alt="" aria-hidden="true" draggable="false" />
         <svg class="mv__svg" data-mv-svg viewBox={`0 0 ${M.largura} ${M.altura}`} aria-hidden="true"></svg>
         <div class="mv__marcos" data-mv-marcos></div>
         <div class="mv__fosso" data-mv-fosso>
@@ -45,6 +53,18 @@ const dados = {
         <button type="button" data-zoom="0" aria-label="Ver o reino inteiro">⌂</button>
       </div>
       <div class="mv__dica" data-mv-dica role="tooltip" hidden></div>
+      <article class="mv__cartao" data-mv-cartao hidden aria-live="polite">
+        <button type="button" class="mv__cartao-x" data-mv-fechar aria-label="Fechar">×</button>
+        <div class="mv__cartao-arte" data-c-arte></div>
+        <div class="mv__cartao-corpo">
+          <p class="mv__cartao-reg" data-c-reg></p>
+          <h3 class="mv__cartao-nome" data-c-nome></h3>
+          <p class="mv__cartao-texto" data-c-texto></p>
+          <ul class="mv__cartao-fatos" data-c-fatos></ul>
+          <div class="mv__cartao-quem" data-c-quem></div>
+          <div class="mv__cartao-acoes"><a class="mv__btn mv__btn--selo" data-c-discord target="_blank" rel="noopener" hidden>Abrir no Discord</a><button type="button" class="mv__btn" data-c-copiar>Copiar link</button></div>
+        </div>
+      </article>
       <p class="mv__aviso" data-mv-aviso hidden></p>
     </div>
 
@@ -74,77 +94,87 @@ const dados = {
 </script>
 
 <style is:global>
-  .mv { --mv-ink: #0b0a09; --mv-paper: #f3ead6; --mv-red: #ff3b2e; --mv-gold: #d6b46a; position: relative; border: 1px solid var(--line-2); background: #07080b; }
-  .mv:fullscreen { display: flex; flex-direction: column; }
+  /* Traço Destiny: papel, nanquim e selo vermelho. A arte é o mapa; a interface é o pergaminho em volta dele. */
+  .mv { --mv-ink: #2a2118; --mv-ink-2: #5a4a3a; --mv-paper: #efe3c4; --mv-paper-2: #e4d4ae; --mv-red: #b8322a; --mv-red-2: #d9483c; --mv-gold: #a8823e; position: relative; border: 2px solid var(--mv-ink); outline: 1px solid var(--mv-ink); outline-offset: 3px; background: var(--mv-paper); color: var(--mv-ink); font-family: 'IM Fell English', Georgia, serif; }
+  .mv:fullscreen { display: flex; flex-direction: column; outline: 0; }
   .mv:fullscreen .mv__corpo { flex: 1; min-height: 0; }
   .mv:fullscreen .mv__palco { height: 100%; aspect-ratio: auto; }
-  .mv__bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .mv__bar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 10px 12px; border-bottom: 1.5px solid var(--mv-ink); background: linear-gradient(180deg, #f4ead0, var(--mv-paper)); }
   .mv__filtros { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; }
-  .mv__f { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border: 1px solid var(--line-2); background: transparent; color: var(--mute); font: 600 11px/1 var(--f-mono); letter-spacing: .1em; text-transform: uppercase; cursor: pointer; transition: color .2s, border-color .2s, background .2s; }
-  .mv__f i { width: 8px; height: 8px; border: 1px solid currentColor; transform: rotate(45deg); }
-  .mv__f.is-on { color: var(--bone); border-color: var(--mv-gold); background: rgba(214, 180, 106, .08); }
-  .mv__f.is-on i { background: var(--mv-red); border-color: var(--mv-red); }
-  .mv__f b { color: var(--mv-gold); font-weight: 700; }
-  .mv__hora { display: flex; align-items: center; gap: 10px; font: 600 13px var(--f-mono); color: var(--bone); }
-  .mv__hora [data-mv-ceu] { width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff4cf, #f0b443 60%, transparent 62%); box-shadow: 0 0 14px rgba(240, 180, 67, .7); }
-  .mv.is-noite .mv__hora [data-mv-ceu] { background: radial-gradient(circle at 65% 35%, transparent 38%, #dfe6ff 40%); box-shadow: 0 0 12px rgba(180, 200, 255, .5); }
-  .mv__hora [data-mv-periodo] { color: var(--mute); font-weight: 500; }
-  .mv__btn { padding: 8px 12px; border: 1px solid var(--line-2); background: transparent; color: var(--bone); font: 600 11px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; cursor: pointer; }
-  .mv__btn:hover { border-color: var(--mv-red); }
+  .mv__f, .mv__btn { display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; border: 1.2px solid var(--mv-ink); border-radius: 2px; background: transparent; color: var(--mv-ink-2); font: 700 11px/1 'Cinzel', serif; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; text-decoration: none; transition: color .2s, background .2s; }
+  .mv__f i { width: 7px; height: 7px; border: 1.2px solid currentColor; transform: rotate(45deg); }
+  .mv__f.is-on, .mv__btn.is-on { color: var(--mv-paper); background: var(--mv-ink); }
+  .mv__f.is-on i { background: var(--mv-red-2); border-color: var(--mv-red-2); }
+  .mv__f b { color: inherit; opacity: .75; }
+  .mv__btn:hover, .mv__f:hover { color: var(--mv-red); }
+  .mv__btn.is-on:hover, .mv__f.is-on:hover { color: #fff; }
+  .mv__btn--selo { background: var(--mv-red); border-color: var(--mv-red); color: #f6e9d6; }
+  .mv__btn--selo:hover { color: #fff; background: #9c2620; }
+  .mv__ceu { display: flex; gap: 0; }
+  .mv__ceu .mv__btn { border-radius: 0; margin-left: -1.2px; }
+  .mv__hora { display: flex; align-items: center; gap: 8px; font: 700 13px 'Cinzel', serif; color: var(--mv-ink); }
+  .mv__hora [data-mv-ceu] { width: 16px; height: 16px; border-radius: 50%; border: 1.2px solid var(--mv-ink); background: radial-gradient(circle at 40% 40%, #f6d77a, #d79a2b); }
+  .mv.is-noite .mv__hora [data-mv-ceu] { background: radial-gradient(circle at 68% 35%, var(--mv-paper) 38%, #2c3a62 40%); }
+  .mv__hora [data-mv-periodo] { font: italic 13px 'IM Fell English', serif; color: var(--mv-ink-2); }
   .mv__corpo { display: grid; grid-template-columns: minmax(0, 1fr) 300px; }
   @media (max-width: 980px) { .mv__corpo { grid-template-columns: 1fr; } }
-  .mv__palco { position: relative; overflow: hidden; aspect-ratio: 16 / 10; cursor: grab; touch-action: none; background: #0c161d; outline: none; }
+  .mv__palco { position: relative; overflow: hidden; aspect-ratio: 16 / 10; cursor: grab; touch-action: none; background: #2f525e; outline: none; }
   .mv__palco.is-arrastando { cursor: grabbing; }
   .mv__mundo { position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: 16 / 10; transform-origin: 0 0; will-change: transform; }
-  .mv__mundo > img { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; pointer-events: none; }
+  .mv__arte { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; pointer-events: none; transition: opacity 1.4s ease; }
+  .mv__arte--noite, .mv__arte--inverno { opacity: 0; }
+  .mv[data-arte="noite"] .mv__arte--noite, .mv[data-arte="inverno"] .mv__arte--inverno { opacity: 1; }
   .mv__svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
   .mv__marcos { position: absolute; inset: 0; }
   .mv[data-sem-marcados] .mv-av, .mv[data-sem-marcados] .mv-grupo { display: none; }
   .mv[data-sem-viagens] .mv-via, .mv[data-sem-viagens] .mv-rota { display: none; }
   .mv[data-sem-criaturas] .mv-cri { display: none; }
   .mv[data-sem-clima] .mv-clima { display: none; }
-  .mv[data-sem-territorios] .mv-pin { --dono: #f3ead6 !important; }
+  .mv[data-sem-territorios] .mv-pin { --dono: var(--mv-ink) !important; }
   .mv[data-sem-territorios] .mv-pin__disp { display: none; }
 
-  /* lugares */
-  .mv-pin { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; cursor: pointer; color: var(--mv-paper); font: 600 calc(11px * var(--mv-txt, 1)) var(--f-body); white-space: nowrap; z-index: 2; }
-  .mv-pin__ponto { position: relative; width: 11px; height: 11px; border-radius: 50%; background: var(--dono); border: 2px solid #120f0c; box-shadow: 0 0 0 1.5px var(--mv-paper), 0 2px 6px rgba(0, 0, 0, .6); flex: none; }
-  .mv-pin--forum .mv-pin__ponto { border-radius: 2px; transform: rotate(45deg); }
-  .mv-pin--capital .mv-pin__ponto { width: 15px; height: 15px; }
-  .mv-pin--faccao .mv-pin__ponto { box-shadow: 0 0 0 1.5px var(--mv-red), 0 0 10px var(--mv-red); }
-  .mv-pin__nome { text-shadow: 0 0 3px #000, 0 0 6px #000, 0 1px 0 #000; transform: translateX(var(--lado, 0)); }
-  .mv-pin__disp { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; border: 2px dashed var(--mv-red); animation: mv-gira 6s linear infinite, mv-pulso 1.6s ease-in-out infinite; pointer-events: none; }
-  .mv-pin:hover .mv-pin__nome, .mv-pin:focus-visible .mv-pin__nome { color: #fff; }
-  .mv-pin:focus-visible { outline: 2px solid var(--mv-gold); outline-offset: 4px; }
+  /* lugares: ponto de nanquim com a cor de quem domina; o nome aparece de perto ou ao passar o mouse */
+  .mv-pin { position: absolute; display: flex; align-items: center; gap: 5px; padding: 0; border: 0; background: none; cursor: pointer; color: var(--mv-ink); font: italic calc(12px * var(--mv-txt, 1)) 'IM Fell English', serif; white-space: nowrap; z-index: 2; }
+  .mv-pin__ponto { position: relative; width: calc(10px * var(--mv-av, 1)); height: calc(10px * var(--mv-av, 1)); border-radius: 50%; background: var(--dono); border: 1.6px solid var(--mv-ink); box-shadow: 0 0 0 1.6px #f3ead6; flex: none; }
+  .mv-pin--forum .mv-pin__ponto { border-radius: 1px; transform: rotate(45deg); }
+  .mv-pin--capital .mv-pin__ponto { width: 13px; height: 13px; }
+  .mv-pin--faccao .mv-pin__ponto { box-shadow: 0 0 0 1.6px #f3ead6, 0 0 0 3.2px var(--mv-red); }
+  .mv-pin__nome { opacity: 0; transform: translateX(-4px); transition: opacity .2s, transform .2s; color: var(--mv-ink); text-shadow: 0 0 2px #f3ead6, 0 0 2px #f3ead6, 0 0 3px #f3ead6, 0 0 5px #f3ead6; pointer-events: none; }
+  .mv--perto .mv-pin__nome, .mv-pin:hover .mv-pin__nome, .mv-pin:focus-visible .mv-pin__nome, .mv-pin.is-sel .mv-pin__nome { opacity: 1; transform: none; }
+  .mv--perto .mv-pin--cidade:not(:hover):not(.is-sel) .mv-pin__nome { opacity: 0; }
+  .mv-pin.is-sel .mv-pin__ponto { box-shadow: 0 0 0 1.6px #f3ead6, 0 0 0 4px var(--mv-red); }
+  .mv-pin__disp { position: absolute; left: 5px; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; border: 2px dashed var(--mv-red); animation: mv-gira 6s linear infinite, mv-pulso 1.6s ease-in-out infinite; pointer-events: none; }
+  .mv-pin:focus-visible { outline: 2px solid var(--mv-red); outline-offset: 4px; }
+  .mv[data-arte="noite"] .mv-pin__ponto { box-shadow: 0 0 0 1.6px #f3ead6, 0 0 8px rgba(255, 216, 144, .8); }
   @keyframes mv-gira { to { transform: rotate(360deg); } }
   @keyframes mv-pulso { 50% { opacity: .35; } }
 
-  /* Marcados */
+  /* Marcados: retrato em moldura de papel, como um selo colado no mapa */
   .mv-grupo { position: absolute; z-index: 3; }
-  .mv-av { position: absolute; width: calc(30px * var(--mv-av, 1)); height: calc(30px * var(--mv-av, 1)); margin: calc(-15px * var(--mv-av, 1)) 0 0 calc(-15px * var(--mv-av, 1)); border-radius: 50%; border: 2px solid var(--cor, var(--mv-paper)); background: var(--cor, #333) center / cover no-repeat; box-shadow: 0 3px 8px rgba(0, 0, 0, .7); display: grid; place-items: center; font: 700 11px var(--f-mono); color: #0b0a09; cursor: pointer; padding: 0; transition: transform .25s cubic-bezier(.2, .8, .2, 1); animation: mv-chega .6s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 40ms); }
-  .mv-av:hover, .mv-av:focus-visible { transform: scale(1.35); z-index: 5; outline: none; }
+  .mv-av { position: absolute; width: calc(28px * var(--mv-av, 1)); height: calc(28px * var(--mv-av, 1)); margin: calc(-14px * var(--mv-av, 1)) 0 0 calc(-14px * var(--mv-av, 1)); border-radius: 50%; border: 2px solid #f3ead6; outline: 1.4px solid var(--cor, var(--mv-ink)); background: var(--cor, #8a7a66) center / cover no-repeat; box-shadow: 0 2px 5px rgba(42, 33, 24, .55); display: grid; place-items: center; font: 700 10px 'Cinzel', serif; color: #2a2118; cursor: pointer; padding: 0; transition: transform .25s cubic-bezier(.2, .8, .2, 1); animation: mv-chega .6s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 40ms); }
+  .mv-av:hover, .mv-av:focus-visible { transform: scale(1.35); z-index: 5; outline-color: var(--mv-red); }
   .mv-av--eu::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid var(--mv-red); animation: mv-pulso 1.4s ease-in-out infinite; }
-  .mv-av--mais { background: #120f0c; color: var(--mv-gold); border-color: var(--mv-gold); font-size: 10px; }
+  .mv-av--mais { background: var(--mv-paper); color: var(--mv-red); outline-color: var(--mv-ink); font-size: 10px; }
   @keyframes mv-chega { from { opacity: 0; transform: scale(.3) translateY(8px); } }
   .mv-via { position: absolute; z-index: 4; transition: left 1s linear, top 1s linear; }
   .mv-via .mv-av { animation: none; }
-  .mv-via__modo { position: absolute; left: 14px; top: -24px; padding: 2px 6px; background: rgba(11, 10, 9, .85); border: 1px solid var(--mv-gold); color: var(--mv-paper); font: 600 9.5px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+  .mv-via__modo { position: absolute; left: 14px; top: -24px; padding: 2px 7px; background: var(--mv-paper); border: 1.2px solid var(--mv-ink); color: var(--mv-ink); font: italic calc(11px * var(--mv-txt, 1)) 'IM Fell English', serif; white-space: nowrap; box-shadow: 1px 1px 0 var(--mv-ink); }
 
-  /* criaturas */
-  .mv-cri { position: absolute; z-index: 4; width: 30px; height: 30px; margin: -38px 0 0 -6px; padding: 0; border: 0; background: none; cursor: pointer; }
-  .mv-cri svg { width: 100%; height: 100%; filter: drop-shadow(0 0 6px rgba(255, 59, 46, .9)); animation: mv-bate 1.2s ease-in-out infinite; }
-  .mv-cri b { position: absolute; right: -6px; bottom: -2px; min-width: 15px; height: 15px; padding: 0 2px; background: var(--mv-red); color: #fff; font: 700 9px/15px var(--f-mono); text-align: center; border-radius: 2px; }
+  /* criaturas: selo vermelho com garra */
+  .mv-cri { position: absolute; z-index: 4; width: 28px; height: 28px; margin: -36px 0 0 -6px; padding: 0; border: 0; background: none; cursor: pointer; }
+  .mv-cri svg { width: 100%; height: 100%; filter: drop-shadow(0 1px 2px rgba(42, 33, 24, .7)); animation: mv-bate 1.2s ease-in-out infinite; }
+  .mv-cri b { position: absolute; right: -6px; bottom: -2px; min-width: 15px; height: 15px; padding: 0 2px; background: var(--mv-paper); border: 1px solid var(--mv-red); color: var(--mv-red); font: 700 9px/13px 'Cinzel', serif; text-align: center; }
   @keyframes mv-bate { 50% { transform: scale(1.12) rotate(-4deg); } }
 
-  /* Fosso (corte por baixo dos Veios) */
-  .mv__fosso { position: absolute; right: 1.2%; bottom: 2.5%; width: 16.5%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #3b2616 0%, #170f0a 60%, #0a0806 100%); border: 2px dashed var(--mv-red); box-shadow: 0 0 0 6px rgba(0, 0, 0, .35), inset 0 0 40px #000; z-index: 2; }
-  .mv__fosso-t { position: absolute; left: 50%; top: -2.2em; transform: translateX(-50%); font: 700 calc(20px * var(--mv-txt, 1)) 'Grenze Gotisch', var(--f-display); color: var(--mv-paper); text-shadow: 0 0 4px #000, 0 2px 0 #000; white-space: nowrap; }
-  .mv__fosso-t small { font: 500 calc(10px * var(--mv-txt, 1)) var(--f-mono); color: var(--mute); margin-left: 6px; }
-  .mv__fosso .mv-pin { font-size: calc(10px * var(--mv-txt, 1)); }
-  .mv__fosso .mv-pin__ponto { width: 9px; height: 9px; }
-  .mv__fosso.is-gas { box-shadow: 0 0 0 6px rgba(0, 0, 0, .35), inset 0 0 60px rgba(120, 200, 80, .55); }
+  /* Fosso: corte no subsolo, como um detalhe ampliado em pergaminho */
+  .mv__fosso { position: absolute; right: 1.6%; bottom: 3%; width: 15%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #6a4a6e 0%, #3a2638 45%, #1a1218 100%); border: 2px solid var(--mv-ink); box-shadow: 0 0 0 4px #efe3c4, 0 0 0 5.5px var(--mv-ink), inset 0 0 40px #000; z-index: 2; }
+  .mv__fosso-t { position: absolute; left: 50%; top: -2.3em; transform: translateX(-50%); font: 700 calc(20px * var(--mv-txt, 1)) 'Grenze Gotisch', serif; color: var(--mv-ink); paint-order: stroke; -webkit-text-stroke: 0; text-shadow: 0 0 3px #f3ead6, 0 0 6px #f3ead6; white-space: nowrap; }
+  .mv__fosso-t small { font: italic calc(11px * var(--mv-txt, 1)) 'IM Fell English', serif; color: var(--mv-ink-2); margin-left: 6px; }
+  .mv__fosso .mv-pin { font-size: calc(10.5px * var(--mv-txt, 1)); }
+  .mv__fosso .mv-pin__ponto { width: 8px; height: 8px; }
+  .mv__fosso.is-gas { box-shadow: 0 0 0 4px #efe3c4, 0 0 0 5.5px var(--mv-ink), inset 0 0 60px rgba(120, 200, 80, .55); }
 
-  /* noite e clima (SVG) */
+  /* noite de inverno e clima (SVG) */
   .mv-noite { transition: opacity 1.2s; }
   .mv-luz { animation: mv-tremula 3s ease-in-out infinite; }
   @keyframes mv-tremula { 50% { opacity: .65; } }
@@ -154,46 +184,69 @@ const dados = {
   @keyframes mv-pisca { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
   .mv-cinza { animation: mv-cai 7s linear infinite; animation-delay: var(--d); }
   @keyframes mv-cai { from { transform: translate(0, -30px); opacity: 0; } 15% { opacity: .9; } to { transform: translate(-40px, 60px); opacity: 0; } }
+  .mv-neve { animation: mv-neva var(--t, 9s) linear infinite; animation-delay: var(--d); }
+  @keyframes mv-neva { from { transform: translate(0, -40px); opacity: 0; } 10% { opacity: .95; } to { transform: translate(-30px, 120px); opacity: 0; } }
   .mv-mare { animation: mv-pulso 3s ease-in-out infinite; }
   .mv-rota { stroke-dasharray: 2 9; animation: mv-anda 1.2s linear infinite; }
   @keyframes mv-anda { to { stroke-dashoffset: -11; } }
   @media (prefers-reduced-motion: reduce) { .mv *, .mv *::after { animation: none !important; transition: none !important; } }
 
   .mv__zoom { position: absolute; left: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 4px; z-index: 6; }
-  .mv__zoom button { width: 34px; height: 34px; border: 1px solid var(--line-2); background: rgba(11, 10, 9, .85); color: var(--bone); font: 600 16px var(--f-mono); cursor: pointer; }
-  .mv__zoom button:hover { border-color: var(--mv-gold); }
-  .mv__dica { position: absolute; z-index: 10; max-width: 280px; padding: 12px 14px; background: rgba(11, 10, 9, .94); border: 1px solid var(--mv-gold); color: var(--bone); font: 13px/1.45 var(--f-body); pointer-events: none; box-shadow: 0 10px 30px rgba(0, 0, 0, .6); }
-  .mv__dica b { display: block; font: 700 15px var(--f-display); color: #fff; margin-bottom: 4px; }
-  .mv__dica small { display: block; margin-top: 6px; font: 600 10.5px var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--mv-gold); }
-  .mv__dica .mv-dono { display: inline-flex; align-items: center; gap: 6px; }
-  .mv__dica .mv-dono i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
-  .mv__aviso { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); margin: 0; padding: 6px 12px; background: rgba(255, 59, 46, .92); color: #fff; font: 600 11px var(--f-mono); letter-spacing: .06em; z-index: 7; white-space: nowrap; }
+  .mv__zoom button { width: 32px; height: 32px; border: 1.4px solid var(--mv-ink); background: var(--mv-paper); color: var(--mv-ink); font: 700 16px 'Cinzel', serif; cursor: pointer; box-shadow: 1.5px 1.5px 0 var(--mv-ink); }
+  .mv__zoom button:hover { color: var(--mv-red); }
+  .mv__dica { position: absolute; z-index: 10; max-width: 260px; padding: 9px 12px; background: var(--mv-paper); border: 1.4px solid var(--mv-ink); color: var(--mv-ink); font: 13px/1.4 'IM Fell English', serif; pointer-events: none; box-shadow: 2px 2px 0 var(--mv-ink); }
+  .mv__dica b { display: block; font: 700 14px 'Cinzel', serif; margin-bottom: 2px; }
+  .mv__dica small { display: block; margin-top: 4px; font: italic 12px 'IM Fell English', serif; color: var(--mv-red); }
+  .mv__aviso { position: absolute; left: 50%; top: 12px; transform: translateX(-50%) rotate(-1deg); margin: 0; padding: 5px 12px; background: var(--mv-red); color: #f6e9d6; font: 700 11px 'Cinzel', serif; letter-spacing: .06em; z-index: 7; white-space: nowrap; box-shadow: 2px 2px 0 rgba(42, 33, 24, .6); }
+
+  /* cartão do lugar (abre no clique) */
+  .mv__cartao { position: absolute; top: 12px; right: 12px; bottom: 12px; width: min(330px, calc(100% - 24px)); z-index: 9; display: flex; flex-direction: column; background: var(--mv-paper); border: 2px solid var(--mv-ink); box-shadow: 4px 4px 0 rgba(42, 33, 24, .75); overflow: auto; animation: mv-abre .35s cubic-bezier(.2, .8, .2, 1); }
+  @keyframes mv-abre { from { opacity: 0; transform: translateX(16px); } }
+  .mv__cartao[hidden] { display: none; }
+  .mv__cartao-x { position: absolute; right: 6px; top: 6px; z-index: 2; width: 30px; height: 30px; border: 1.4px solid var(--mv-ink); background: var(--mv-paper); color: var(--mv-ink); font: 700 18px/1 'Cinzel', serif; cursor: pointer; }
+  .mv__cartao-arte { position: relative; aspect-ratio: 16 / 8; background: #2f525e no-repeat; border-bottom: 2px solid var(--mv-ink); flex: none; }
+  .mv__cartao-arte::before { content: ''; position: absolute; left: var(--mx, 50%); top: var(--my, 50%); width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; border: 2.5px solid var(--mv-red); box-shadow: 0 0 0 2px #f3ead6; animation: mv-pulso 1.6s ease-in-out infinite; }
+  .mv__cartao-arte::after { content: attr(data-kanji); position: absolute; left: 12px; bottom: -16px; width: 38px; height: 38px; display: grid; place-items: center; background: var(--mv-red); color: #f6e9d6; font: 800 17px 'Shippori Mincho B1', serif; transform: rotate(-6deg); box-shadow: inset 0 0 0 2px var(--mv-red), inset 0 0 0 3.5px #f6e9d6; }
+  .mv__cartao-corpo { padding: 22px 16px 16px; display: flex; flex-direction: column; gap: 8px; }
+  .mv__cartao-reg { margin: 0; font: 700 10.5px 'Cinzel', serif; letter-spacing: .16em; text-transform: uppercase; color: var(--mv-red); }
+  .mv__cartao-nome { margin: 0; font: 700 26px/1.05 'Grenze Gotisch', serif; color: var(--mv-ink); }
+  .mv__cartao-texto { margin: 0; font: italic 14px/1.5 'IM Fell English', serif; color: var(--mv-ink-2); }
+  .mv__cartao-fatos { list-style: none; margin: 4px 0 0; padding: 8px 0 0; border-top: 1px solid rgba(42, 33, 24, .35); display: grid; gap: 6px; font: 13.5px/1.35 'IM Fell English', serif; }
+  .mv__cartao-fatos li { display: grid; grid-template-columns: 20px 1fr; gap: 8px; align-items: start; }
+  .mv__cartao-fatos svg { width: 18px; height: 18px; }
+  .mv__cartao-fatos i { width: 10px; height: 10px; margin: 4px; border-radius: 50%; background: var(--c); border: 1.4px solid var(--mv-ink); }
+  .mv__cartao-fatos .is-alerta { color: var(--mv-red); }
+  .mv__cartao-quem { display: flex; flex-wrap: wrap; gap: 6px; }
+  .mv__cartao-quem:empty { display: none; }
+  .mv__cartao-quem p { flex-basis: 100%; margin: 4px 0 0; font: 700 10.5px 'Cinzel', serif; letter-spacing: .12em; text-transform: uppercase; color: var(--mv-ink-2); }
+  .mv__cartao-quem .mv-av { position: relative; margin: 0; animation: none; }
+  .mv__cartao-acoes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 
   /* painel */
-  .mv__painel { height: 0; min-height: 100%; border-left: 1px solid var(--line); padding: 16px; display: flex; flex-direction: column; gap: 10px; background: linear-gradient(180deg, rgba(214, 180, 106, .05), transparent 40%); max-height: 100%; overflow: auto; }
-  @media (max-width: 980px) { .mv__painel { height: auto; border-left: 0; border-top: 1px solid var(--line); } }
+  .mv__painel { height: 0; min-height: 100%; border-left: 1.5px solid var(--mv-ink); padding: 14px; display: flex; flex-direction: column; gap: 10px; background: var(--mv-paper); max-height: 100%; overflow: auto; }
+  @media (max-width: 980px) { .mv__painel { height: auto; border-left: 0; border-top: 1.5px solid var(--mv-ink); } }
   .mv__regs { display: flex; gap: 4px; }
-  .mv__reg { flex: 1; padding: 8px 0; border: 1px solid var(--line-2); background: transparent; color: var(--mute); font: 800 17px 'Shippori Mincho B1', serif; cursor: pointer; }
-  .mv__reg.is-on { color: var(--mv-red); border-color: var(--mv-red); background: rgba(255, 59, 46, .08); }
-  .mv__p-eyebrow { margin: 6px 0 0; font: 600 10.5px var(--f-mono); letter-spacing: .16em; text-transform: uppercase; color: var(--mv-red); }
-  .mv__p-nome { margin: 0; font: 700 26px/1.05 'Grenze Gotisch', var(--f-display); color: var(--bone); }
-  .mv__p-agora { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-block: 1px solid var(--line); }
-  .mv__p-agora b { display: block; font: 700 18px var(--f-display); color: #fff; }
-  .mv__p-agora small { font: 500 11px var(--f-mono); color: var(--mute); }
+  .mv__reg { flex: 1; padding: 7px 0; border: 1.2px solid var(--mv-ink); background: transparent; color: var(--mv-ink-2); font: 800 17px 'Shippori Mincho B1', serif; cursor: pointer; }
+  .mv__reg.is-on { color: #f6e9d6; background: var(--mv-red); border-color: var(--mv-red); }
+  .mv__p-eyebrow { margin: 6px 0 0; font: 700 10.5px 'Cinzel', serif; letter-spacing: .16em; text-transform: uppercase; color: var(--mv-red); }
+  .mv__p-nome { margin: 0; font: 700 28px/1.05 'Grenze Gotisch', serif; color: var(--mv-ink); }
+  .mv__p-agora { display: flex; gap: 12px; align-items: center; padding: 9px 0; border-block: 1px solid rgba(42, 33, 24, .35); }
+  .mv__p-agora b { display: block; font: 700 17px 'Cinzel', serif; color: var(--mv-ink); }
+  .mv__p-agora small { font: italic 12px 'IM Fell English', serif; color: var(--mv-ink-2); }
   .mv__p-icone svg { width: 40px; height: 40px; }
-  .mv__p-narra { margin: 0; font: italic 14px/1.5 var(--f-display); color: var(--bone-2); }
-  .mv__p-efeito { margin: 0; font: 12.5px/1.45 var(--f-body); color: var(--mv-gold); }
+  .mv__p-narra { margin: 0; font: italic 14px/1.5 'IM Fell English', serif; color: var(--mv-ink-2); }
+  .mv__p-efeito { margin: 0; font: 13px/1.45 'IM Fell English', serif; color: var(--mv-red); }
   .mv__semana { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; }
-  .mv__semana li { display: grid; grid-template-columns: 64px 24px 1fr; align-items: center; gap: 8px; padding: 6px 8px; font: 12.5px var(--f-body); color: var(--bone-2); border-left: 2px solid transparent; }
-  .mv__semana li.is-hoje { border-left-color: var(--mv-red); background: rgba(255, 59, 46, .08); color: #fff; }
-  .mv__semana li span:first-child { font: 600 10.5px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
+  .mv__semana li { display: grid; grid-template-columns: 62px 22px 1fr; align-items: center; gap: 8px; padding: 5px 8px; font: 13px 'IM Fell English', serif; color: var(--mv-ink-2); border-left: 2px solid transparent; }
+  .mv__semana li.is-hoje { border-left-color: var(--mv-red); background: rgba(184, 50, 42, .08); color: var(--mv-ink); }
+  .mv__semana li span:first-child { font: 700 10px 'Cinzel', serif; letter-spacing: .08em; text-transform: uppercase; color: var(--mv-ink-2); }
   .mv__semana svg { width: 20px; height: 20px; }
-  .mv__p-nota { margin: 0; font: 11px/1.4 var(--f-body); color: var(--mute); }
+  .mv__p-nota { margin: 0; font: italic 12px/1.4 'IM Fell English', serif; color: var(--mv-ink-2); opacity: .85; }
   .mv__quem { display: flex; flex-wrap: wrap; gap: 4px; }
   .mv__quem:empty { display: none; }
-  .mv__quem p { flex-basis: 100%; margin: 6px 0 2px; font: 600 10.5px var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--mute); }
-  .mv__quem span { padding: 3px 8px; border: 1px solid var(--line-2); font: 12px var(--f-body); color: var(--bone-2); }
-  .mv__legenda { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line); font: 11.5px var(--f-body); color: var(--bone-2); }
+  .mv__quem p { flex-basis: 100%; margin: 6px 0 2px; font: 700 10.5px 'Cinzel', serif; letter-spacing: .12em; text-transform: uppercase; color: var(--mv-ink-2); }
+  .mv__quem span { padding: 2px 8px; border: 1px solid rgba(42, 33, 24, .5); font: 13px 'IM Fell English', serif; color: var(--mv-ink); }
+  .mv__legenda { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: auto; padding-top: 10px; border-top: 1px solid rgba(42, 33, 24, .35); font: 13px 'IM Fell English', serif; color: var(--mv-ink); }
   .mv__legenda span { display: inline-flex; align-items: center; gap: 6px; }
-  .mv__legenda i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); border: 1.5px solid #120f0c; box-shadow: 0 0 0 1px var(--mv-paper); }
+  .mv__legenda i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); border: 1.4px solid var(--mv-ink); }
 </style>

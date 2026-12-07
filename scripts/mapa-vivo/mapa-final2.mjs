@@ -10,6 +10,7 @@ import alea from 'alea';
 import { contours } from 'd3-contour';
 
 const [, , gradePath, outDir] = process.argv;
+const MODO = process.env.MODO || 'dia'; const SITE = !!process.env.SITE;
 const G = JSON.parse(fs.readFileSync(gradePath, 'utf8'));
 const { W, H, C, GW, GH, chaves } = G;
 const S = 2; // pintura em 2x
@@ -188,11 +189,23 @@ for (let y = 0; y < PH2; y++) for (let x = 0; x < PW2; x++) {
   // grão de papel leve + vinheta
   const grao = fbm(nz4, X / 2, Y / 2, 2) * .025 + fbm(nz4, X / 200, Y / 200, 3) * .05;
   const dx = X / W - .5, dy = Y / H - .5, vin = 1 - clamp(Math.hypot(dx * .95, dy * 1.2) - .45) * 1.1;
+  if (MODO === 'inverno') {
+    const lum = (cor[0] * .3 + cor[1] * .55 + cor[2] * .15) / 255;
+    if (tl > .5) {
+      const TAi = tbil(TA, X, Y); const nN = fbm(nz4, X / 110, Y / 110, 4) * .6 + fbm(nz4, X / 18, Y / 18, 2) * .25;
+      const neve = clamp(.05 + TAi * 1.9 + (1 - Y / H) * .3 + nN * .5 - (X < cristaX(Y) - 30 ? .18 : 0)); const neveS = Math.max(.22, smooth(.2, .85, neve));
+      const branco = [236, 241, 248].map(v => v * clamp(.3 + lum * 1.25, .35, 1.08));
+      cor = mix(cor.map((v, c) => v * [.92, .96, 1.04][c]), branco, neveS * .9);
+    } else {
+      const g = (cor[0] + cor[1] + cor[2]) / 3; cor = mix(cor, [g * .62, g * .74, g * .86], .55);
+      const gelo = Y > 520 ? 0 : clamp((1 - distB(X, Y) / 18) * (1 - Y / 520) * 1.6 + fbm(nz4, X / 12, Y / 12, 2) * .4); if (gelo > .35) cor = mix(cor, [214, 226, 232], smooth(.35, .6, gelo) * .8);
+    }
+  }
   for (let c = 0; c < 3; c++) png.data[o + c] = clamp(cor[c] * (1 + grao) * vin, 0, 255);
   png.data[o + 3] = 255;
 }
 fs.mkdirSync(outDir, { recursive: true });
-fs.writeFileSync(path.join(outDir, 'base.png'), PNG.sync.write(png));
+fs.writeFileSync(path.join(outDir, 'base.png'), PNG.sync.write(png)); // (o HTML de cada modo fica numa pasta própria)
 console.timeEnd('pintura');
 
 const florB = () => 0;
@@ -348,6 +361,23 @@ const rosa = (x, y, r) => { let s = `<circle cx="${x}" cy="${y}" r="${r}" fill="
   s += ouros(x, y, r * .2, '#cfeef2'); s += `<text x="${x}" y="${f1(y - r * 1.22)}" class="rosaN">N</text>`; return s; };
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const noiteSvg = MODO !== 'noite' ? '' : (() => {
+  const luz = (x, y, r, a, cor = 'luzQ') => `<circle cx="${f1(x)}" cy="${f1(y)}" r="${r}" fill="url(#${cor})" opacity="${a}"/>`;
+  const rj = alea('janelas'); const jan = (x, y, n, sp) => Array.from({ length: n }, () => `<circle cx="${f1(x + (rj() - .5) * sp)}" cy="${f1(y + (rj() - .5) * sp * .6)}" r="${f1(.7 + rj() * .8)}" fill="#ffe6a8"/>`).join('');
+  let g = `<defs><radialGradient id="luzQ"><stop offset="0" stop-color="#ffd890" stop-opacity=".95"/><stop offset=".35" stop-color="#f0a650" stop-opacity=".45"/><stop offset="1" stop-color="#e08a3a" stop-opacity="0"/></radialGradient><radialGradient id="luzM"><stop offset="0" stop-color="#d8fbff" stop-opacity=".9"/><stop offset=".4" stop-color="#6fd6ea" stop-opacity=".4"/><stop offset="1" stop-color="#4fb8d8" stop-opacity="0"/></radialGradient><radialGradient id="luzF"><stop offset="0" stop-color="#ff9fd8" stop-opacity=".8"/><stop offset=".5" stop-color="#b04aa0" stop-opacity=".3"/><stop offset="1" stop-color="#6a2a80" stop-opacity="0"/></radialGradient></defs>`;
+  g += `<rect width="${W}" height="${H}" fill="#55689a" style="mix-blend-mode:multiply"/><rect width="${W}" height="${H}" fill="#1a2850" style="mix-blend-mode:multiply" opacity=".35"/><radialGradient id="lua" cx=".78" cy=".12" r=".9"><stop offset="0" stop-color="#9fb8e0" stop-opacity=".22"/><stop offset="1" stop-color="#9fb8e0" stop-opacity="0"/></radialGradient><rect width="${W}" height="${H}" fill="url(#lua)" style="mix-blend-mode:screen"/>`;
+  g += `<g style="mix-blend-mode:screen">`;
+  g += luz(704, 318, 90, .9, 'luzM') + luz(704, 318, 60, .8) + luz(1078, 478, 70, .85) + luz(632, 690, 55, .8) + luz(131, 462, 30, .7) + luz(422, 494, 30, .7) + luz(PORTO[0], PORTO[1], 34, .8);
+  g += VILAS.map(([x, y]) => luz(x, y, 18, .75)).join('');
+  g += [[742, 792], [790, 808], [842, 826], [893, 834], [935, 851]].map(([x, y]) => luz(x, y, 46, .6, 'luzF')).join('');
+  { const rb = alea('brilho'); for (let t = 0, n = 0; t < 3000 && n < 26; t++) { const x = 380 + rb() * 280, y = 60 + rb() * 880; const k = ((y - 1) / 2 | 0) * TW + ((x - 1) / 2 | 0); if (TA[k] < .62) continue; n++; g += luz(x, y, 12, .45, 'luzM'); } }
+  g += `</g>` + jan(704, 316, 40, 70) + jan(1078, 476, 28, 56) + jan(632, 688, 18, 44) + VILAS.map(([x, y]) => jan(x, y, 3, 14)).join('') + jan(PORTO[0] - 10, PORTO[1], 6, 18);
+  return g;
+})();
+const invernoSvg = MODO !== 'inverno' ? '' : `<defs><radialGradient id="geada" cx=".5" cy=".5" r=".75"><stop offset=".62" stop-color="#eef6fb" stop-opacity="0"/><stop offset="1" stop-color="#eef6fb" stop-opacity=".55"/></radialGradient></defs><rect width="${W}" height="${H}" fill="#cfe0ec" style="mix-blend-mode:soft-light" opacity=".25"/><rect width="${W}" height="${H}" fill="url(#geada)"/>`;
+if (SITE) { const lg = JSON.parse(fs.readFileSync('out/diamond-diamond-1.json', 'utf8'));
+  const amostra = (l) => { const x = l.x * 16, y = l.y * 10; const k = ((y - 1) / 2 | 0) * TW + ((x - 1) / 2 | 0); return { nome: l.nome, regiao: l.regiao, x, y, novo: regiao1(x, y), terra: +terra1(x, y).toFixed(2), alt: +(TA[k] ?? 0).toFixed(2) }; };
+  fs.writeFileSync('out/site-dados.json', JSON.stringify({ divisas: Object.fromEntries(chaves.map((c, i) => [c, divisas[i]])), cidades: CIDADES, vilas: VILAS, porto: PORTO, lugares: lg.lugares.map(amostra), fosso: lg.fosso.map(amostra) })); }
 const REGROT = [
   ['A COROA', 660, 175, -2], ['O LAPIDÁRIO', 1120, 330, 6], ['OS VEIOS', 760, 760, -3], ['FRONTEIRA CINZENTA', 290, 222, -4],
 ];
@@ -380,7 +410,7 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" wid
 <g>${vilaSvg}${moinhos}${caravanas}</g>
 <g>${portoSvg}${naviosMar}${serpente}${aves}</g>
 <g>${valcristal}${lapidarioC}${veiosC}${forteC(CIDADES.forte)}${forteC(CIDADES.pedagio)}</g>
-<g>${marcSvg}</g>
+<g>${SITE ? '' : marcSvg}</g>${noiteSvg}${invernoSvg}
 <text x="${CIDADES.valcristal[0]}" y="${CIDADES.valcristal[1] + 36}" class="cid" text-anchor="middle" font-size="19">VALCRISTAL</text>
 <text x="${CIDADES.lapidario[0]}" y="${CIDADES.lapidario[1] + 26}" class="cid" text-anchor="middle">CIDADES-LABORATÓRIO</text>
 <text x="${CIDADES.veios[0]}" y="${CIDADES.veios[1] + 28}" class="cid" text-anchor="middle">VILAREJOS MINEIROS</text>
@@ -398,7 +428,7 @@ ${nuvem(40, 20, 150, 55, 1)}${nuvem(-10, 120, 50, 70, 2)}${nuvem(60, H - 10, 170
  <g transform="translate(128,36) rotate(-8) scale(.7)"><rect x="-24" y="-24" width="48" height="48" rx="4" fill="#b8322a" opacity=".92"/><rect x="-20" y="-20" width="40" height="40" rx="2" fill="none" stroke="#f6e9d6" stroke-width="1.2" opacity=".85"/><text x="0" y="-2" class="kanji" font-size="17">金</text><text x="0" y="16" class="kanji" font-size="17">剛</text></g>
 </g>
 <g>${rosa(1450, 520, 52)}</g>
-<g transform="translate(1356,808)">
+${SITE ? '' : `<g transform="translate(1356,808)">
  <path d="M0,0 h190 v152 h-190Z" fill="#efe3c4" fill-opacity=".9" stroke="${TINTA}" stroke-width="1.2"/>
  <text x="95" y="20" class="leg" text-anchor="middle" style="font-family:Cinzel;font-weight:700;letter-spacing:2px">LEGENDA</text>
  <g transform="translate(14,40)"><path d="M0,0 l3,-9 3,9Z" fill="#cfeef2" stroke="${TINTA}" stroke-width=".7"/><text x="16" y="0" class="leg">Capital</text></g>
@@ -407,7 +437,7 @@ ${nuvem(40, 20, 150, 55, 1)}${nuvem(-10, 120, 50, 70, 2)}${nuvem(60, H - 10, 170
  <g transform="translate(14,100)"><path d="M-2,-3 h16" stroke="#7a3324" stroke-width="1.5" stroke-dasharray="5 3.2"/><text x="22" y="0" class="leg">Estrada</text></g>
  <g transform="translate(14,120)"><path d="M-2,-3 h16" stroke="#5a2a1e" stroke-width="1.1" stroke-dasharray="1.5 4"/><text x="22" y="0" class="leg">Divisa entre terras</text></g>
  <g transform="translate(14,140)"><path d="M-2,-3 h16" stroke="#8c1f18" stroke-width="2" stroke-dasharray="7 4 1.5 4"/><text x="22" y="0" class="leg">Fronteira do reino</text></g>
-</g>
+</g>`}
 <rect x="6" y="6" width="${W - 12}" height="${H - 12}" fill="none" stroke="${TINTA}" stroke-width="2.2"/>
 <rect x="12" y="12" width="${W - 24}" height="${H - 24}" fill="none" stroke="${TINTA}" stroke-width=".8"/>
 </svg>`;

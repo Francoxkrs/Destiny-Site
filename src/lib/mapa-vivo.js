@@ -39,6 +39,11 @@ export const climaDoDia = (guildId, dia, regiao, trocas = []) =>
 
 /** Noite em Diamond: das 19h às 6h de Brasília (igual ao noiteEm do bot). */
 export const noiteEm = (agora) => { const h = (agora.getUTCHours() - 3 + 24) % 24; return h >= 19 || h < 6; };
+// Inverno no mapa (arte com neve): na Noite Longa, ou quando a Staff liga/desliga em mundos.inverno.
+export const NOITE_LONGA = { inicio: '2026-12-14', fim: '2027-01-06' };
+export const invernoEm = (agora, mundo) => (typeof mundo?.inverno === 'boolean' ? mundo.inverno : (() => { const d = new Date(agora.getTime() - 3 * HORA).toISOString().slice(0, 10); return d >= NOITE_LONGA.inicio && d <= NOITE_LONGA.fim; })());
+// Até quanto tempo o último canal de RP ainda vale como "onde o Marcado está".
+const CANAL_VALE = 6 * HORA;
 
 /** Clima de hoje e dos próximos dias de cada região. Dias futuros podem mudar se a Staff trocar. */
 export function climaDaSemana(guildId, agora, trocas = [], dias = 7) {
@@ -82,12 +87,12 @@ export function rota(de, para) {
  */
 export async function retrato(db, guildId, quem, agora = new Date()) {
   const [mundo, terrs, disputas, aparicoes, mapa, docs, fichas, ocultos] = await Promise.all([
-    db.collection('mundos').findOne({ guildId }, { projection: { climaTrocas: 1 } }),
+    db.collection('mundos').findOne({ guildId }, { projection: { climaTrocas: 1, inverno: 1 } }),
     db.collection('territorios').find({ guildId }, { projection: { chave: 1, pontos: 1 } }).toArray(),
     db.collection('disputas').find({ guildId, status: 'aberta' }, { projection: { lugar: 1, atacante: 1, defensor: 1, fim: 1 } }).toArray(),
     db.collection('aparicoes').find({ guildId, status: { $in: ['aparecida', 'enfrentada', 'narrada'] }, foge: { $gt: agora } }, { projection: { especie: 1, rank: 1, canalId: 1, status: 1, foge: 1, grupo: 1 } }).toArray(),
     db.collection('mapas').findOne({ guildId }, { projection: { regioes: 1 } }),
-    db.collection('personagens').find({ guildId, etapa: 'aprovado', npc: { $ne: true } }, { projection: { userId: 1, nome: 1, sobrenome: 1, imagem: 1, cor: 1, 'estado.local': 1, 'estado.morada': 1, 'estado.viagem': 1, 'estado.patente': 1 } }).toArray(),
+    db.collection('personagens').find({ guildId, etapa: 'aprovado', npc: { $ne: true } }, { projection: { userId: 1, nome: 1, sobrenome: 1, imagem: 1, cor: 1, 'estado.local': 1, 'estado.morada': 1, 'estado.viagem': 1, 'estado.patente': 1, 'estado.ultimoCanal': 1 } }).toArray(),
     db.collection('fichasWeb').find({ guildId }, { projection: { userId: 1, regiao: 1 } }).toArray(),
     db.collection('contas').find({ mapaOculto: true }, { projection: { userId: 1 } }).toArray(),
   ]);
@@ -117,7 +122,11 @@ export async function retrato(db, guildId, quem, agora = new Date()) {
     }
     // sem viagem gravada, o Marcado está na morada (igual ao ondeEstaDoc do bot)
     const regiao = d.estado?.local || REGIAO_DA_MORADA[d.estado?.morada] || REGIAO_DA_MORADA[regiaoFicha.get(d.userId)] || null;
-    if (regiao) marcados.push({ ...base, regiao });
+    if (!regiao) continue;
+    // último canal de RP onde escreveu (o bot grava em estado.ultimoCanal): põe o retrato no lugar exato
+    const uc = d.estado?.ultimoCanal; let canal;
+    if (uc?.canalId && agora - new Date(uc.em) < CANAL_VALE) { const ch = canalChave.get(uc.canalId); if (ch?.startsWith(`${regiao}/`)) canal = ch.slice(regiao.length + 1); }
+    marcados.push({ ...base, regiao, canal });
   }
 
   const criaturas = aparicoes.map((a) => {
@@ -128,8 +137,9 @@ export async function retrato(db, guildId, quem, agora = new Date()) {
   }).filter(Boolean);
 
   return {
-    agora: agora.toISOString(), noite: noiteEm(agora), dia: diaDeClima(agora),
-    faccao: minhaFaccao, oculto: escondidos.has(quem),
+    agora: agora.toISOString(), noite: noiteEm(agora), inverno: invernoEm(agora, mundo), dia: diaDeClima(agora),
+    faccao: minhaFaccao, oculto: escondidos.has(quem), guildId,
+    canais: Object.fromEntries([...canalChave].map(([id, chave]) => [chave, id])),
     clima: climaDaSemana(guildId, agora, mundo?.climaTrocas ?? []),
     territorios, marcados, viagens, criaturas,
   };
@@ -141,7 +151,8 @@ export function retratoExemplo(agora = new Date()) {
   const cores = ['#ff3b2e', '#d9b56a', '#7fd6e3', '#b48cff', '#7bd389', '#ff8c42', '#e7dfcc'];
   const regs = ['coroa', 'coroa', 'coroa', 'coroa', 'lapidario', 'lapidario', 'lapidario', 'veios', 'veios', 'veios', 'veios', 'veios', 'fosso', 'fosso', 'fronteira', 'fronteira', 'fronteira', 'lapidario', 'coroa', 'veios'];
   const r = rngSemente('exemplo');
-  const marcados = regs.map((g, i) => ({ id: `ex${i}`, nome: nomes[i], img: null, cor: cores[i % cores.length], regiao: g }));
+  const CANAIS_EX = { 0: 'palacio', 1: 'palacio', 4: 'jalecos', 7: 'vilarejos', 8: 'vilarejos', 9: 'poco', 14: 'encruzilhada' };
+  const marcados = regs.map((g, i) => ({ id: `ex${i}`, nome: nomes[i], img: null, cor: cores[i % cores.length], regiao: g, canal: CANAIS_EX[i] }));
   const min = 60_000;
   const viagens = [
     { id: 'exv1', nome: nomes[20], img: null, cor: '#7fd6e3', de: 'coroa', para: 'veios', modo: 'trilho', sai: new Date(agora - 6 * min), chega: new Date(+agora + 14 * min) },
@@ -153,7 +164,7 @@ export function retratoExemplo(agora = new Date()) {
   territorios['veios/vilarejos'] = { dono: 'veio', disputa: { atacante: 'generais', defensor: 'veio', fim: new Date(+agora + 30 * HORA) } };
   territorios['fronteira/ruinas'] = { dono: 'cacadores' };
   return {
-    exemplo: true, agora: agora.toISOString(), noite: noiteEm(agora), dia: diaDeClima(agora), faccao: null, oculto: false,
+    exemplo: true, agora: agora.toISOString(), noite: noiteEm(agora), inverno: invernoEm(agora), dia: diaDeClima(agora), faccao: null, oculto: false,
     clima: climaDaSemana('exemplo', agora, [{ regiao: 'veios', dia: diaDeClima(agora), chave: 'fuligem' }, { regiao: 'fronteira', dia: diaDeClima(agora), chave: 'nevoa' }, { regiao: 'lapidario', dia: diaDeClima(agora), chave: 'po' }]),
     territorios, marcados, viagens,
     criaturas: [

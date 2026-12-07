@@ -6,7 +6,7 @@ function iniciar(raiz) {
   const D = JSON.parse(document.getElementById('mv-dados').textContent);
   const W = D.largura, H = D.altura;
   const $ = (s) => raiz.querySelector(s);
-  const palco = $('[data-mv-palco]'), mundo = $('[data-mv-mundo]'), svg = $('[data-mv-svg]'), marcos = $('[data-mv-marcos]'), fossoEl = $('[data-mv-fosso]'), dica = $('[data-mv-dica]'), aviso = $('[data-mv-aviso]');
+  const palco = $('[data-mv-palco]'), mundo = $('[data-mv-mundo]'), svg = $('[data-mv-svg]'), marcos = $('[data-mv-marcos]'), fossoEl = $('[data-mv-fosso]'), dica = $('[data-mv-dica]'), aviso = $('[data-mv-aviso]'), cartao = $('[data-mv-cartao]');
   const NS = 'http://www.w3.org/2000/svg';
   const el = (tag, attrs = {}, pai) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); if (pai) pai.appendChild(e); return e; };
   const h = (tag, cls, pai) => { const e = document.createElement(tag); if (cls) e.className = cls; if (pai) pai.appendChild(e); return e; };
@@ -21,7 +21,7 @@ function iniciar(raiz) {
   const fossoBox = () => { const r = fossoEl.getBoundingClientRect(), m = mundo.getBoundingClientRect(); const k = W / m.width; return { x: (r.left - m.left + r.width / 2) * k, y: (r.top - m.top + r.height / 2) * k, r: r.width / 2 * k }; };
   // onde o grupo de Marcados de cada região se junta (um pouco ao lado da praça, para não cobrir os nomes)
   // pontos livres de nomes em cada região (px da arte de 1600×1000)
-  const GRUPO = { coroa: [820, 178], lapidario: [1235, 330], veios: [470, 760], fronteira: [130, 262] };
+  const GRUPO = { coroa: [860, 212], lapidario: [1232, 578], veios: [520, 790], fronteira: [262, 292] };
   const pontoGrupo = (reg) => {
     if (reg === 'fosso') { const f = fossoBox(); return [f.x + f.r * .62, f.y + f.r * .05]; }
     return GRUPO[reg];
@@ -33,8 +33,10 @@ function iniciar(raiz) {
   // zoom mínimo: a arte sempre cobre o palco (sem faixa vazia em cima ou embaixo)
   const escMin = () => { const p = palco.getBoundingClientRect(); return Math.max(1, p.height / (p.width * H / W)); };
   const limites = () => { esc_ = Math.max(esc_, escMin()); const p = palco.getBoundingClientRect(), mw = p.width * esc_, mh = p.width * (H / W) * esc_; tx = Math.min(0, Math.max(p.width - mw, tx)); ty = mh > p.height ? Math.min(0, Math.max(p.height - mh, ty)) : (p.height - mh) / 2; };
-  const aplicar = () => { limites(); mundo.style.transform = `translate(${tx}px, ${ty}px) scale(${esc_})`; raiz.style.setProperty('--mv-txt', String(Math.max(.55, 1 / Math.sqrt(esc_)))); raiz.style.setProperty('--mv-av', String(Math.max(.6, 1 / Math.sqrt(esc_)))); };
+  const aplicar = () => { limites(); mundo.style.transform = `translate(${tx}px, ${ty}px) scale(${esc_})`; raiz.style.setProperty('--mv-txt', String(Math.max(.55, 1 / Math.sqrt(esc_)))); raiz.style.setProperty('--mv-av', String(Math.max(.6, 1 / Math.sqrt(esc_)))); raiz.classList.toggle('mv--perto', esc_ >= 1.7); };
   const zoomEm = (fator, cx, cy) => { const n = Math.min(4, Math.max(escMin(), esc_ * fator)); const k = n / esc_; tx = cx - (cx - tx) * k; ty = cy - (cy - ty) * k; esc_ = n; aplicar(); };
+  // centraliza um ponto da arte (px de 1600×1000) com um zoom
+  const focar = ([x, y], z = 2.2) => { const p = palco.getBoundingClientRect(); esc_ = Math.max(escMin(), z); const k = p.width / W * esc_; tx = p.width / 2 - x * k - (cartao.hidden ? 0 : Math.min(170, p.width * .2)); ty = p.height / 2 - y * k; aplicar(); };
   palco.addEventListener('wheel', (e) => { e.preventDefault(); const r = palco.getBoundingClientRect(); zoomEm(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
   const ptrs = new Map(); let ultimo = null, distPinca = 0;
   palco.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; palco.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); ultimo = [e.clientX, e.clientY]; palco.classList.add('is-arrastando'); });
@@ -49,6 +51,17 @@ function iniciar(raiz) {
   palco.addEventListener('keydown', (e) => { const passo = 60; if (e.key === '+' || e.key === '=') zoomEm(1.25, palco.clientWidth / 2, palco.clientHeight / 2); else if (e.key === '-') zoomEm(.8, palco.clientWidth / 2, palco.clientHeight / 2); else if (e.key.startsWith('Arrow')) { e.preventDefault(); tx += e.key === 'ArrowLeft' ? passo : e.key === 'ArrowRight' ? -passo : 0; ty += e.key === 'ArrowUp' ? passo : e.key === 'ArrowDown' ? -passo : 0; aplicar(); } });
   new ResizeObserver(aplicar).observe(palco);
   $('[data-mv-cheia]').addEventListener('click', () => (document.fullscreenElement ? document.exitFullscreen() : raiz.requestFullscreen?.()));
+
+  /* ------------------------------------------------ céu: agora (pela hora e estação), ou escolhido */
+  let ceu = 'auto';
+  const carregarArte = (img) => { if (img.dataset.src) { img.srcset = img.dataset.srcset; img.src = img.dataset.src; delete img.dataset.src; } };
+  const artes = { noite: $('.mv__arte--noite'), inverno: $('.mv__arte--inverno') };
+  (window.requestIdleCallback ?? ((f) => setTimeout(f, 1500)))(() => Object.values(artes).forEach(carregarArte));
+  raiz.querySelectorAll('[data-ceu]').forEach((b) => b.addEventListener('click', () => {
+    ceu = b.dataset.ceu;
+    raiz.querySelectorAll('[data-ceu]').forEach((x) => { x.classList.toggle('is-on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+    relogio(); desenharNeve(); if (cartaoDe) abrirCartao(cartaoDe);
+  }));
 
   /* ------------------------------------------------ camadas ligadas/desligadas */
   raiz.querySelectorAll('[data-camada]').forEach((b) => b.addEventListener('click', () => {
@@ -75,7 +88,7 @@ function iniciar(raiz) {
     alvo.addEventListener('blur', esconderDica);
     alvo.addEventListener('click', (e) => { e.stopPropagation(); dicaDe === alvo ? esconderDica() : mostrarDica(alvo, fn()); });
   };
-  palco.addEventListener('click', (e) => { if (!e.target.closest('.mv-pin, .mv-av, .mv-cri')) esconderDica(); });
+  palco.addEventListener('click', (e) => { if (!e.target.closest('.mv-pin, .mv-av, .mv-cri, .mv__cartao')) esconderDica(); });
 
   /* ------------------------------------------------ ícones de clima */
   const ICONE = {
@@ -92,13 +105,15 @@ function iniciar(raiz) {
 
   /* ------------------------------------------------ camada SVG fixa (recortes de região) */
   const defs = el('defs', {}, svg);
-  for (const r of D.regioes) { const cp = el('clipPath', { id: `mv-r-${r.chave}` }, defs); el('path', { d: r.contorno }, cp); }
+  const borda = el('filter', { id: 'mv-borda', x: '-5%', y: '-5%', width: '110%', height: '110%' }, defs); el('feGaussianBlur', { stdDeviation: '14' }, borda);
+  // máscara de borda macia por região: o clima esmaece na divisa em vez de cortar seco
+  for (const r of D.regioes) { const mk = el('mask', { id: `mv-r-${r.chave}`, maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: W, height: H }, defs); el('path', { d: r.contorno, fill: '#fff', filter: 'url(#mv-borda)' }, mk); }
   const filtro = el('filter', { id: 'mv-turb', x: '-10%', y: '-10%', width: '120%', height: '120%' }, defs);
   el('feTurbulence', { type: 'fractalNoise', baseFrequency: '0.006', numOctaves: '3', seed: '7' }, filtro);
   el('feColorMatrix', { values: '0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.6 -0.55' }, filtro);
   const luzG = el('radialGradient', { id: 'mv-luzg' }, defs); el('stop', { offset: '0', 'stop-color': '#ffd98a', 'stop-opacity': '.95' }, luzG); el('stop', { offset: '1', 'stop-color': '#ffb347', 'stop-opacity': '0' }, luzG);
   const gClima = el('g', { class: 'mv-clima' }, svg);
-  const gNoite = el('g', { class: 'mv-noite' }, svg);
+  const gNoite = el('g', { class: 'mv-noite', style: 'opacity:0' }, svg);
   el('rect', { width: W, height: H, fill: '#0a1530', opacity: '.5', style: 'mix-blend-mode:multiply' }, gNoite);
   el('rect', { width: W, height: H, fill: '#1c2c5a', opacity: '.18' }, gNoite);
   // luzes das cidades à noite
@@ -107,22 +122,25 @@ function iniciar(raiz) {
     el('circle', { cx: x, cy: y, r, fill: 'url(#mv-luzg)', class: 'mv-luz', style: `animation-delay:${(x % 7) / 3}s; mix-blend-mode:screen` }, gNoite);
   }
   const gRotas = el('g', {}, svg);
+  // fio de nanquim ligando a fenda do Fosso (na arte) ao corte ampliado no canto
+  const fioFosso = el('path', { fill: 'none', stroke: '#2a2118', 'stroke-width': 1.6, 'stroke-dasharray': '6 4', opacity: '.8' }, svg);
+  const ligarFosso = () => { const f = fossoBox(); const a = [935, 851], b = [f.x - f.r * .72, f.y - f.r * .7]; fioFosso.setAttribute('d', `M${a[0]},${a[1]} Q${(a[0] + b[0]) / 2},${Math.max(a[1], b[1]) + 60} ${b[0].toFixed(1)},${b[1].toFixed(1)}`); };
+  requestAnimationFrame(ligarFosso); new ResizeObserver(ligarFosso).observe(mundo);
 
   const rnd = (() => { let a = 99; return () => { a = (a * 16807) % 2147483647; return a / 2147483647; }; })();
-  const bbox = (reg) => { const pts = D.lugares.filter((l) => l.regiao === reg).map(lugarPx); const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]); return [Math.min(...xs) - 160, Math.min(...ys) - 160, Math.max(...xs) + 160, Math.max(...ys) + 160]; };
   function desenharClima() {
     gClima.replaceChildren();
     if (!R) return;
     fossoEl.classList.toggle('is-gas', R.clima.fosso?.[0]?.clima === 'gas');
     for (const r of D.regioes) {
       const c = R.clima[r.chave]?.[0]?.clima; if (!c || c === 'limpo') continue;
-      const g = el('g', { 'clip-path': `url(#mv-r-${r.chave})` }, gClima);
-      const [x0, y0, x1, y1] = bbox(r.chave);
-      if (c === 'nevoa') { el('rect', { x: x0 - 60, y: y0, width: x1 - x0 + 120, height: y1 - y0, filter: 'url(#mv-turb)', opacity: '.75', class: 'mv-nevoa' }, g); el('rect', { x: 0, y: 0, width: W, height: H, fill: '#dfe5e8', opacity: '.18' }, g); }
+      const g = el('g', { mask: `url(#mv-r-${r.chave})` }, gClima);
+      const [x0, y0, x1, y1] = [0, 0, W, H];
+      if (c === 'nevoa') { el('rect', { x: -60, y: 0, width: W + 120, height: H, filter: 'url(#mv-turb)', opacity: '.55', class: 'mv-nevoa' }, g); el('rect', { x: 0, y: 0, width: W, height: H, fill: '#e6e2d6', opacity: '.14' }, g); }
       else if (c === 'geada') { el('rect', { width: W, height: H, fill: '#cfeaff', opacity: '.28', style: 'mix-blend-mode:screen' }, g); for (let i = 0; i < 40; i++) el('circle', { cx: x0 + rnd() * (x1 - x0), cy: y0 + rnd() * (y1 - y0), r: 1.4, fill: '#fff', class: 'mv-brilho', style: `--d:${rnd() * 2.4}s` }, g); }
       else if (c === 'seca') el('rect', { width: W, height: H, fill: '#c9864a', opacity: '.22', style: 'mix-blend-mode:multiply' }, g);
-      else if (c === 'fuligem') { el('rect', { width: W, height: H, fill: '#1d1916', opacity: '.38' }, g); for (let i = 0; i < 90; i++) el('circle', { cx: x0 + rnd() * (x1 - x0), cy: y0 + rnd() * (y1 - y0), r: 1 + rnd() * 1.8, fill: '#0e0c0a', class: 'mv-cinza', style: `--d:${rnd() * 7}s` }, g); }
-      else if (c === 'po') { for (let i = 0; i < 80; i++) el('circle', { cx: x0 + rnd() * (x1 - x0), cy: y0 + rnd() * (y1 - y0), r: .9 + rnd() * 1.6, fill: rnd() < .5 ? '#f4eaff' : '#ffe8a8', class: 'mv-brilho', style: `--d:${rnd() * 2.4}s` }, g); }
+      else if (c === 'fuligem') { el('rect', { width: W, height: H, fill: '#3a3028', opacity: '.3', style: 'mix-blend-mode:multiply' }, g); for (let i = 0; i < 260; i++) el('circle', { cx: x0 + rnd() * (x1 - x0), cy: y0 + rnd() * (y1 - y0), r: 1 + rnd() * 1.8, fill: '#0e0c0a', class: 'mv-cinza', style: `--d:${rnd() * 7}s` }, g); }
+      else if (c === 'po') { for (let i = 0; i < 240; i++) el('circle', { cx: x0 + rnd() * (x1 - x0), cy: y0 + rnd() * (y1 - y0), r: .9 + rnd() * 1.6, fill: rnd() < .5 ? '#f4eaff' : '#ffe8a8', class: 'mv-brilho', style: `--d:${rnd() * 2.4}s` }, g); }
       else if (c === 'mare') el('rect', { width: W, height: H, fill: '#58c7f0', opacity: '.2', class: 'mv-mare', style: 'mix-blend-mode:screen' }, g);
     }
   }
@@ -143,6 +161,7 @@ function iniciar(raiz) {
   const corF = (f) => D.faccoes[f ?? 'ninguem']?.cor ?? '#6b6560';
   const falta = (iso) => { const m = Math.max(0, Math.round((new Date(iso) - Date.now()) / 60000)); return m >= 120 ? `${Math.round(m / 60)} h` : `${m} min`; };
   const pinos = new Map();
+  const CIDADE_NA_ARTE = new Set(['Valcristal', 'Cidades laboratório', 'Vilarejos mineiros']); // a arte já escreve o nome
   function desenharLugares() {
     marcos.querySelectorAll('.mv-pin').forEach((p) => p.remove());
     fossoEl.querySelectorAll('.mv-pin').forEach((p) => p.remove());
@@ -151,19 +170,17 @@ function iniciar(raiz) {
     for (const l of todos) {
       if (l.faccao && R?.faccao !== l.faccao) continue; // quartel só aparece para a própria facção
       const t = terrDe(l.regiao, l.canal);
-      const b = h('button', `mv-pin${l.forum ? ' mv-pin--forum' : ''}${l.nome === 'Valcristal' ? ' mv-pin--capital' : ''}${l.faccao ? ' mv-pin--faccao' : ''}`, l.pai);
+      const b = h('button', `mv-pin${l.forum ? ' mv-pin--forum' : ''}${l.nome === 'Valcristal' ? ' mv-pin--capital' : ''}${CIDADE_NA_ARTE.has(l.nome) ? ' mv-pin--cidade' : ''}${l.faccao ? ' mv-pin--faccao' : ''}`, l.pai);
       b.type = 'button'; b.style.left = `${l.x}%`; b.style.top = `${l.y}%`; b.style.setProperty('--dono', corF(t.dono));
       b.innerHTML = `<span class="mv-pin__ponto"></span><span class="mv-pin__nome">${esc(l.nome)}</span>${t.disputa ? '<span class="mv-pin__disp"></span>' : ''}`;
       b.setAttribute('aria-label', `${l.nome}, ${D.nomeRegiao[l.regiao]}`);
       // o nome ocupa a direita do ponto; o pino fica no ponto
       b.style.transform = 'translate(-5.5px, -50%)';
-      ligarDica(b, () => {
-        const tt = terrDe(l.regiao, l.canal);
-        const dono = `<span class="mv-dono" style="--c:${corF(tt.dono)}"><i></i>${tt.dono ? `Domina: ${esc(nomeF(tt.dono))}` : 'Terra de ninguém'}</span>`;
-        const disp = tt.disputa ? `<small style="color:var(--mv-red)">Em disputa${tt.disputa.lugar ? ` (${esc(tt.disputa.lugar)})` : ''}: ${esc(nomeF(tt.disputa.atacante))} contra ${esc(nomeF(tt.disputa.defensor))} · acaba em ${falta(tt.disputa.fim)}</small>` : '';
-        const cri = (R?.criaturas ?? []).filter((c) => c.regiao === l.regiao && c.canal === l.canal).map((c) => `<small style="color:var(--mv-red)">${esc(c.especie)} (Rank ${esc(c.rank)}) · foge em ${falta(c.foge)}</small>`).join('');
-        return `<b>${esc(l.emoji ?? '')} ${esc(l.nome)}</b>${l.texto ? `${esc(l.texto)}<br>` : ''}${dono}${l.perigo ? `<small>Perigo ${esc(l.perigo.join(', '))}</small>` : ''}${t.filhos ? `<small>Fórum · ${t.filhos} lugares</small>` : ''}${disp}${cri}`;
-      });
+      b.addEventListener('mouseenter', () => mostrarDica(b, resumo(l)));
+      b.addEventListener('mouseleave', esconderDica);
+      b.addEventListener('click', (e) => { e.stopPropagation(); esconderDica(); abrirCartao(l); });
+      b.addEventListener('focus', () => mostrarDica(b, resumo(l))); b.addEventListener('blur', esconderDica);
+      b.dataset.chave = `${l.regiao}/${l.canal}`;
       pinos.set(`${l.regiao}/${l.canal}`, b);
     }
   }
@@ -180,24 +197,26 @@ function iniciar(raiz) {
   function desenharMarcados() {
     raiz.querySelectorAll('.mv-grupo').forEach((g) => g.remove());
     const porReg = {};
-    for (const m of R?.marcados ?? []) (porReg[m.regiao] ??= []).push(m);
+    for (const m of R?.marcados ?? []) { const k = m.canal && pinos.has(`${m.regiao}/${m.canal}`) ? `${m.regiao}/${m.canal}` : m.regiao; (porReg[k] ??= []).push(m); }
     const MAX = 10;
     for (const [reg, lista] of Object.entries(porReg)) {
       lista.sort((a, b) => (b.eu ? 1 : 0) - (a.eu ? 1 : 0));
-      const [gx, gy] = pontoGrupo(reg);
-      const g = h('div', 'mv-grupo', reg === 'fosso' ? marcos : marcos);
-      const [px, py] = pct([gx, gy]); g.style.left = px; g.style.top = py;
+      const pin = reg.includes('/') ? pinos.get(reg) : null;
+      const g = h('div', 'mv-grupo', pin ? pin.parentElement : marcos);
+      if (pin) { g.style.left = `calc(${pin.style.left} + 2px)`; g.style.top = `calc(${pin.style.top} - 20px)`; }
+      else { const [px, py] = pct(pontoGrupo(reg)); g.style.left = px; g.style.top = py; }
+      const nomeAqui = pin ? pin.querySelector('.mv-pin__nome').textContent : D.nomeRegiao[reg];
       const mostra = lista.slice(0, lista.length > MAX ? MAX - 1 : MAX);
       // espiral de sementes de girassol: junta sem sobrepor
       mostra.forEach((m, i) => {
         const a = i * 2.39996, r = 13 * Math.sqrt(i);
         const av = avatar(m, g, i); av.style.left = `${Math.cos(a) * r * 1.25}px`; av.style.top = `${Math.sin(a) * r}px`;
-        ligarDica(av, () => `<b>${esc(m.nome)}</b>Em ${esc(D.nomeRegiao[reg])}${m.eu ? '<small>Este é você</small>' : ''}`);
+        ligarDica(av, () => `<b>${esc(m.nome)}</b>Em ${esc(nomeAqui)}${m.eu ? '<small>Este é você</small>' : ''}`);
       });
       if (lista.length > mostra.length) {
         const i = mostra.length, a = i * 2.39996, r = 13 * Math.sqrt(i);
         const mais = h('button', 'mv-av mv-av--mais', g); mais.type = 'button'; mais.textContent = `+${lista.length - mostra.length}`; mais.style.left = `${Math.cos(a) * r * 1.25}px`; mais.style.top = `${Math.sin(a) * r}px`;
-        ligarDica(mais, () => `<b>${lista.length} Marcados em ${esc(D.nomeRegiao[reg])}</b>${lista.slice(mostra.length, mostra.length + 14).map((m) => esc(m.nome)).join(', ')}${lista.length - mostra.length > 14 ? '…' : ''}`);
+        ligarDica(mais, () => `<b>${lista.length} Marcados em ${esc(nomeAqui)}</b>${lista.slice(mostra.length, mostra.length + 14).map((m) => esc(m.nome)).join(', ')}${lista.length - mostra.length > 14 ? '…' : ''}`);
       }
     }
   }
@@ -280,16 +299,100 @@ function iniciar(raiz) {
   }));
 
   /* ------------------------------------------------ relógio, dia e noite */
+  let ultimaArte = null;
   function relogio() {
     const agora = new Date();
     $('[data-mv-hora]').textContent = agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
     const hBr = (agora.getUTCHours() - 3 + 24) % 24, noite = hBr >= 19 || hBr < 6;
     $('[data-mv-periodo]').textContent = noite ? 'Noite em Diamond' : hBr < 12 ? 'Manhã em Diamond' : 'Tarde em Diamond';
     $('[data-p-hora]').textContent = `${$('[data-mv-hora]').textContent} · ${noite ? 'noite' : 'dia'}`;
-    raiz.classList.toggle('is-noite', noite);
-    gNoite.style.opacity = noite ? '1' : '0';
+    const inverno = !!R?.inverno;
+    const arte = ceu === 'auto' ? (inverno ? 'inverno' : noite ? 'noite' : 'dia') : ceu;
+    const escuro = ceu === 'auto' ? noite : ceu === 'noite';
+    if (arte !== 'dia') carregarArte(artes[arte]);
+    raiz.dataset.arte = arte;
+    raiz.classList.toggle('is-noite', escuro);
+    // a arte de noite já vem com as luzes; no inverno de noite escurece por cima da arte de neve
+    gNoite.style.opacity = arte === 'inverno' && escuro ? '1' : '0';
+    if (arte !== ultimaArte) { ultimaArte = arte; desenharNeve(); }
     moverViajantes();
   }
+
+  /* ------------------------------------------------ neve caindo (arte de inverno) */
+  const gNeve = el('g', { class: 'mv-neve-g' }, svg);
+  function desenharNeve() {
+    gNeve.replaceChildren();
+    if (raiz.dataset.arte !== 'inverno' || reduz) return;
+    const rn = (() => { let a = 7; return () => { a = (a * 16807) % 2147483647; return a / 2147483647; }; })();
+    for (let i = 0; i < 140; i++) el('circle', { cx: (rn() * 1.05 * W).toFixed(0), cy: (rn() * H).toFixed(0), r: (.8 + rn() * 1.6).toFixed(1), fill: '#fff', opacity: (.5 + rn() * .5).toFixed(2), class: 'mv-neve', style: `--d:${(rn() * 9).toFixed(1)}s; --t:${(7 + rn() * 6).toFixed(1)}s` }, gNeve);
+  }
+
+  /* ------------------------------------------------ resumo (hover) e cartão do lugar (clique) */
+  function resumo(l) {
+    const tt = terrDe(l.regiao, l.canal);
+    const n = (R?.marcados ?? []).filter((m) => m.regiao === l.regiao && m.canal === l.canal).length;
+    const cri = (R?.criaturas ?? []).some((c) => c.regiao === l.regiao && c.canal === l.canal);
+    return `<b>${esc(l.emoji ?? '')} ${esc(l.nome)}</b>${tt.dono ? `Domina: ${esc(nomeF(tt.dono))}` : 'Terra de ninguém'}${n ? `<br>${n} Marcado${n > 1 ? 's' : ''} aqui agora` : ''}${tt.disputa ? '<small>Em disputa</small>' : ''}${cri ? '<small>Criatura à solta</small>' : ''}<small style="color:var(--mv-ink-2)">Clique para abrir</small>`;
+  }
+  let cartaoDe = null;
+  function abrirCartao(l) {
+    cartaoDe = l;
+    pinos.forEach((p) => p.classList.toggle('is-sel', p.dataset.chave === `${l.regiao}/${l.canal}`));
+    const tt = terrDe(l.regiao, l.canal);
+    const regInfo = D.regiaoLista.find((r) => r.chave === l.regiao);
+    // a arte do cartão é o próprio mapa ampliado no lugar (na mesma luz que está na tela), com o ponto marcado em vermelho
+    const arte = $('[data-c-arte]'); arte.dataset.kanji = regInfo?.kanji ?? '';
+    const [ax, ay] = l.regiao === 'fosso' ? [840, 820] : lugarPx(l);
+    const nomeArte = { dia: 'diamond', noite: 'diamond-noite', inverno: 'diamond-inverno' }[raiz.dataset.arte] ?? 'diamond';
+    const sx = 3, sy = sx * (H / W) * 2, px = Math.min(1, Math.max(0, (ax / W * sx - .5) / (sx - 1))), py = Math.min(1, Math.max(0, (ay / H * sy - .5) / (sy - 1)));
+    arte.style.backgroundImage = `url(/img/mapa-vivo/${nomeArte}.webp)`; arte.style.backgroundSize = `${sx * 100}% auto`; arte.style.backgroundPosition = `${px * 100}% ${py * 100}%`;
+    arte.style.setProperty('--mx', `${(ax / W * sx + px * (1 - sx)) * 100}%`); arte.style.setProperty('--my', `${(ay / H * sy + py * (1 - sy)) * 100}%`);
+    $('[data-c-reg]').textContent = D.nomeRegiao[l.regiao] + (l.forum ? ' · fórum' : '');
+    $('[data-c-nome]').textContent = `${l.emoji ?? ''} ${l.nome}`.trim();
+    $('[data-c-texto]').textContent = l.texto ?? '';
+    const hoje = R?.clima?.[l.regiao]?.[0]?.clima ?? 'limpo';
+    const nomeC = hoje === 'limpo' && l.regiao === 'fosso' ? 'Ar parado' : D.climas[hoje]?.nome ?? hoje;
+    const fatos = [`<li><i style="--c:${corF(tt.dono)}"></i><span>${tt.dono ? `Dominado por <b>${esc(nomeF(tt.dono))}</b>` : 'Terra de ninguém'}${tt.filhos ? ` · ${tt.filhos} lugares dentro` : ''}</span></li>`,
+      `<li>${icone(hoje)}<span>Hoje: <b>${esc(nomeC)}</b>${hoje !== 'limpo' && D.climas[hoje]?.efeito ? `. ${esc(D.climas[hoje].efeito)}` : ''}</span></li>`];
+    if (l.perigo) fatos.push(`<li><span>⚠</span><span>Perigo ${esc(l.perigo.join(', '))}</span></li>`);
+    if (tt.disputa) fatos.push(`<li class="is-alerta"><span>⚔</span><span>Em disputa${tt.disputa.lugar ? ` (${esc(tt.disputa.lugar)})` : ''}: ${esc(nomeF(tt.disputa.atacante))} contra ${esc(nomeF(tt.disputa.defensor))}, acaba em ${falta(tt.disputa.fim)}</span></li>`);
+    for (const c of (R?.criaturas ?? []).filter((c) => c.regiao === l.regiao && c.canal === l.canal)) fatos.push(`<li class="is-alerta"><span>🐾</span><span>${esc(c.especie)} (Rank ${esc(c.rank)}) ${c.status === 'aparecida' ? 'esperando quem enfrente' : `com ${c.grupo} enfrentando`}, foge em ${falta(c.foge)}</span></li>`);
+    $('[data-c-fatos]').innerHTML = fatos.join('');
+    const aqui = (R?.marcados ?? []).filter((m) => m.regiao === l.regiao && m.canal === l.canal);
+    const naReg = (R?.marcados ?? []).filter((m) => m.regiao === l.regiao).length;
+    const quem = $('[data-c-quem]'); quem.replaceChildren();
+    if (aqui.length) { h('p', '', quem).textContent = `Aqui agora · ${aqui.length}`; aqui.slice(0, 16).forEach((m) => { const a = avatar(m, quem); a.title = m.nome; }); }
+    else if (naReg) h('p', '', quem).textContent = `Ninguém escrevendo aqui agora · ${naReg} em ${D.nomeRegiao[l.regiao]}`;
+    const id = R?.canais?.[`${l.regiao}/${l.canal}`];
+    const link = $('[data-c-discord]'); link.hidden = !(id && R?.guildId); if (!link.hidden) link.href = `https://discord.com/channels/${R.guildId}/${id}`;
+    cartao.hidden = false;
+    const u = new URL(location.href); u.searchParams.set('foco', l.slug ?? l.canal); history.replaceState(null, '', u);
+  }
+  const fecharCartao = () => { cartao.hidden = true; cartaoDe = null; pinos.forEach((p) => p.classList.remove('is-sel')); const u = new URL(location.href); u.searchParams.delete('foco'); history.replaceState(null, '', u); };
+  $('[data-mv-fechar]').addEventListener('click', fecharCartao);
+  raiz.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !cartao.hidden) fecharCartao(); });
+  cartao.addEventListener('pointerdown', (e) => e.stopPropagation());
+  cartao.addEventListener('wheel', (e) => e.stopPropagation());
+  $('[data-c-copiar]').addEventListener('click', async (e) => { try { await navigator.clipboard.writeText(location.href); e.target.textContent = 'Copiado'; setTimeout(() => (e.target.textContent = 'Copiar link'), 1500); } catch { /* sem área de transferência */ } });
+  const todosLugares = () => [...D.lugares, ...D.fosso.map((l) => ({ ...l, regiao: 'fosso' }))];
+  const pontoDoPino = (l) => { const p = pinos.get(`${l.regiao}/${l.canal}`); if (!p) return null; const r = p.getBoundingClientRect(), m = mundo.getBoundingClientRect(); const k = W / m.width; return [(r.left - m.left + 5) * k, (r.top - m.top + r.height / 2) * k]; };
+  // link direto: /mapa?foco=<lugar> abre o cartão; /mapa?marcado=<id> mostra onde a pessoa está
+  let focoFeito = false;
+  function focoDaUrl() {
+    if (focoFeito) return; focoFeito = true;
+    const q = new URLSearchParams(location.search);
+    const f = q.get('foco'), mid = q.get('marcado');
+    let l = f && todosLugares().find((x) => x.slug === f || x.canal === f);
+    if (!l && mid) {
+      const m = (R?.marcados ?? []).find((x) => x.id === mid);
+      if (m?.canal) l = todosLugares().find((x) => x.regiao === m.regiao && x.canal === m.canal);
+      else if (m) { focar(pontoGrupo(m.regiao), 1.8); return; }
+      const v = (R?.viagens ?? []).find((x) => x.id === mid); if (v) { const vi = viajantes.find((x) => x.v.id === mid); if (vi) focar(naLinha(vi.pts, Math.min(1, Math.max(0, (Date.now() - new Date(v.sai)) / (new Date(v.chega) - new Date(v.sai))))), 1.8); return; }
+    }
+    if (!l) return;
+    abrirCartao(l); const pt = pontoDoPino(l); if (pt) focar(pt, l.regiao === 'fosso' ? 2.6 : 2.2);
+  }
+  if (location.search) aplicar();
 
   /* ------------------------------------------------ esconder o próprio Marcado */
   const botaoOcultar = $('[data-mv-ocultar]');
@@ -311,6 +414,8 @@ function iniciar(raiz) {
     botaoOcultar.hidden = R.exemplo || !R.marcados.concat(R.viagens).some((m) => m.eu) && !R.oculto;
     botaoOcultar.textContent = R.oculto ? 'Mostrar meu Marcado no mapa' : 'Esconder meu Marcado do mapa';
     desenharClima(); desenharLugares(); desenharMarcados(); desenharViagens(); desenharCriaturas(); desenharPainel(); relogio();
+    if (cartaoDe) abrirCartao(cartaoDe);
+    focoDaUrl();
   }
   aplicar();
   carregar();

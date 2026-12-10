@@ -6,10 +6,12 @@
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
 import Aviso from '../components/portal/Aviso.astro';
+import ArsenalFolio from '../components/portal/ArsenalFolio.astro';
 import { lerSessao } from '../lib/sessao.js';
 import { carregarFicha, imagemUrl } from '../lib/ficha.js';
 import { vestigiosDaConta } from '../lib/altar.js';
 import { visualDaConta, provadorDe, ROTULO_ATIVO } from '../lib/visual.js';
+import { arsenalDaConta, ARSENAL_EXEMPLO } from '../lib/arsenal.js';
 import { env } from '../lib/env.js';
 import { altar } from '../data/altar.js';
 import { banco } from '../lib/db.js';
@@ -27,14 +29,17 @@ Astro.response.headers.set('cache-control', 'private, no-store');
 let vest = { lista: [], fragmentos: 0 };
 // Visual (aba Visual do bot, coleção `visuais`): o que a pessoa tem e o que está equipado, igual no site e no bot
 let vis = { pecas: [], ativo: {}, selos: [] };
+// Arsenal: o equipamento do bot (coleção `itens`), lido direto do banco como os Vestígios
+let ars = null;
 if (sessao && estado === 'ok') {
   try {
     const db = await banco();
-    if (db) [vest, vis] = await Promise.all([vestigiosDaConta(db, sessao.id), visualDaConta(db, { guildId: env.guildId, userId: sessao.id })]);
+    if (db) [vest, vis, ars] = await Promise.all([vestigiosDaConta(db, sessao.id), visualDaConta(db, { guildId: env.guildId, userId: sessao.id }), arsenalDaConta(db, { guildId: env.guildId, userId: sessao.id }).catch(() => null)]);
   } catch { /* sem Vestígios agora */ }
 }
 // a ficha de exemplo mostra dois Vestígios para quem ainda não entrou ver como fica
 if (estado !== 'ok') vest = { lista: [{ ...altar.premios.lendario[0], rar: 'lendario', n: 1 }, { ...altar.premios.epico[0], rar: 'epico', n: 1 }], fragmentos: 40 };
+if (estado !== 'ok') ars = ARSENAL_EXEMPLO;
 const vestigiosVisuais = vest.lista.filter((v) => v.rar !== 'raro');
 // Provador (?provar=<id do prêmio>): veste a peça só para ver, sem gravar nada. Vale até na ficha de exemplo.
 const prova = provadorDe(Astro.url.searchParams.get('provar'));
@@ -56,7 +61,7 @@ const naipe = NAIPE[f.origem] ?? '✦';
 const KANJI_N = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
 const ROM = ['', 'I', 'II', 'III', 'IV'];
 const pct = (a, b) => Math.max(0, Math.min(100, b ? (a / b) * 100 : 0));
-const FOLIO = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+const FOLIO = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 
 // ---------- Poder: o degrau atual circulado a pincel; nada de conta à vista
 const KF = { 'Força': '力', 'Resistência': '耐', 'Velocidade': '速' };
@@ -103,6 +108,7 @@ const semTexto = 'Ainda não escrita. Escreva na aba Pessoal da /ficha no Discor
 const partes = [
   { id: 'perfil', k: '籍', nome: 'Perfil' },
   { id: 'poder', k: '力', nome: 'Poder' },
+  { id: 'arsenal', k: '装', nome: 'Arsenal' },
   { id: 'feiticos', k: '書', nome: 'Feitiços' },
   { id: 'corpo', k: '体', nome: 'Corpo' },
   { id: 'saber', k: '知', nome: 'Saber' },
@@ -260,6 +266,9 @@ const escada = (n, de, atual, teto) => Array.from({ length: de }, (_, i) => ({ t
           </div>
         </section>
 
+        <!-- arsenal -->
+        <ArsenalFolio ars={ars} nome={f.nome} tracos={f.tracos} titulo={ativo.titulo} img={img} podeMexer={podeEquipar} exemplo={exemplo} />
+
         <!-- III · feitiços -->
         <section class="gv-sec" id="gv-feiticos" role="tabpanel" aria-labelledby="gv-tab-feiticos" hidden>
           <h2 class="gv-titulo">{f.magia}</h2>
@@ -372,7 +381,7 @@ const escada = (n, de, atual, teto) => Array.from({ length: de }, (_, i) => ({ t
     // partículas de mana subindo do Grimório, na cor do jogador
     const cv = raiz.querySelector<HTMLCanvasElement>('[data-motes]');
     const cx = cv?.getContext('2d');
-    if (cv && cx && !reduz) {
+    if (cv && cx && !reduz && !document.documentElement.classList.contains('leve')) {
       const cor = getComputedStyle(raiz).getPropertyValue('--c').trim() || '#ff3b2e';
       const rgb = /^#([0-9a-f]{6})$/i.test(cor) ? [0, 2, 4].map((k) => parseInt(cor.slice(1 + k, 3 + k), 16)).join(',') : '255,59,46';
       let W = 0, H = 0;

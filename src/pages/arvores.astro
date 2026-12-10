@@ -6,6 +6,7 @@ import { lerSessao } from '../lib/sessao.js';
 import { carregarFicha } from '../lib/ficha.js';
 import { arvores, arvorePorClasse, migrarIds, graus, regras } from '../data/arvores.js';
 import { pontosDeTrilha, proximoPonto, gastos } from '../lib/arvore-regras.js';
+import '../styles/arvore-grade.css';
 export const prerender = false;
 
 const sessao = lerSessao(Astro.cookies);
@@ -27,45 +28,42 @@ const ROMANO = { 1: 'I', 2: 'II', 3: 'III', 4: 'IV', 5: 'Ápice' };
 const TIPO = { passiva: 'Passiva', ativa: 'Ativa', reacao: 'Reação', mundo: 'Mundo' };
 const curto = (nome) => nome.replace('Mago ', '').replace(/^(de|do|das) /, '');
 
-// Geometria radial ("Selo da Classe"): a Raiz no centro, cada ramo sai numa direção (cima, baixo à direita,
-// baixo à esquerda) e cada Grau é um anel mais longe do centro. Os Elos ficam no vão entre os dois ramos que ligam.
-// Coordenadas de -100 a 100; viram % do palco quadrado.
-const RAIO = { 1: 31, 2: 45, 3: 59, 4: 73, 5: 87 };
-const ANG = [-90, 30, 150];
-const LADO = 11;
+// Geometria em grade (como uma árvore de jogo): a Raiz no topo, os 3 ramos em colunas e cada Grau numa linha.
+// Usa o pos [coluna, linha] dos JSON (colunas 0–7, linhas 1–6; Elos em 4,5 e 6). Tudo em % do palco quadrado.
+const CX = (c) => 7 + c * (86 / 7);
+const LY = (l) => 22 + (l - 1) * 13.2;
+const RAIZ = { x: 50, y: 6.5 };
 const geo = (a) => {
-  const rad = (g) => (g * Math.PI) / 180;
-  const ang = Object.fromEntries(a.ramos.map((r, i) => [r.id, ANG[i] ?? 0]));
-  const pt = (u, v) => ({ x: 50 + u / 2, y: 50 + v / 2, u, v });
-  const pos = { raiz: pt(0, 0) };
-  for (const r of a.ramos) {
-    const nos = a.nos.filter((n) => !n.elo && n.ramo[0] === r.id);
-    const meio = Math.min(...nos.map((n) => n.pos[0])) + 0.5;
-    const t = rad(ang[r.id]);
-    const dir = [Math.cos(t), Math.sin(t)];
-    const perp = [-Math.sin(t), Math.cos(t)];
-    for (const n of nos) {
-      const lat = (n.pos[0] - meio) * 2 * LADO * (ang[r.id] === -90 ? 1 : -1);
-      const R = RAIO[n.grau];
-      pos[n.id] = pt(dir[0] * R + perp[0] * lat, dir[1] * R + perp[1] * lat);
-    }
-  }
-  for (const n of a.nos.filter((x) => x.elo)) {
-    const [p, q] = n.ramo.map((r) => ang[r]);
-    let d = ((q - p + 540) % 360) - 180;
-    const m = rad(p + d / 2);
-    pos[n.id] = pt(Math.cos(m) * 76, Math.sin(m) * 76);
-  }
+  const pos = { raiz: RAIZ };
+  for (const n of a.nos) pos[n.id] = { x: CX(n.pos[0]), y: LY(n.pos[1]) };
+  const curva = (p, q) => {
+    const ym = (p.y + q.y) / 2;
+    return `M${p.x.toFixed(2)} ${p.y.toFixed(2)}C${p.x.toFixed(2)} ${ym.toFixed(2)} ${q.x.toFixed(2)} ${ym.toFixed(2)} ${q.x.toFixed(2)} ${q.y.toFixed(2)}`;
+  };
+  // Elo do fundo: desce pelo vão ao lado do ramo e entra de lado, para não parecer ligado ao Ápice.
+  const lateral = (p, q) => {
+    const s = Math.sign(q.x - p.x) || 1;
+    const xr = p.x + s * (86 / 14);
+    const f = (v) => v.toFixed(2);
+    return `M${f(p.x)} ${f(p.y)}Q${f(xr)} ${f(p.y)} ${f(xr)} ${f(p.y + 6)}V${f(q.y - 4)}Q${f(xr)} ${f(q.y)} ${f(xr + s * 4)} ${f(q.y)}H${f(q.x)}`;
+  };
   const arestas = [];
   for (const n of a.nos) {
     const de = n.requer.length ? [...new Set(n.requer.flat())] : ['raiz'];
     // Ápice: liga só ao Grau IV (os outros requisitos ficam no texto) para o desenho não virar novelo.
     const usar = n.grau === 5 && !n.elo ? de.filter((r) => a.nos.find((m) => m.id === r)?.grau === 4) : de;
-    for (const r of usar) arestas.push([r, n.id, n.requer.length > 1]);
+    for (const r of usar) {
+      const p = pos[r], q = pos[n.id];
+      const d = n.elo && n.pos[1] >= 6 ? lateral(p, q) : curva(p, q);
+      arestas.push([r, n.id, n.requer.length > 1, d]);
+    }
   }
-  const ramos = a.ramos.map((r) => { const t = rad(ang[r.id]); return { ...r, ...pt(Math.cos(t) * 19.5, Math.sin(t) * 19.5) }; });
-  const aneis = [1, 2, 3, 4, 5].map((g) => ({ g, r: RAIO[g] / 2 }));
-  return { pos, arestas, ramos, aneis };
+  const ramos = a.ramos.map((r) => {
+    const cols = a.nos.filter((n) => !n.elo && n.ramo[0] === r.id).map((n) => n.pos[0]);
+    return { ...r, x: CX((Math.min(...cols) + Math.max(...cols)) / 2), y: 14.2 };
+  });
+  const linhas = [1, 2, 3, 4, 5].map((g) => ({ g, y: LY(g) }));
+  return { pos, arestas, ramos, linhas };
 };
 
 const dados = {
@@ -135,6 +133,12 @@ const dados = {
           <p class="tr-plano__msg" data-plano-msg role="status"></p>
         </div>
 
+        <div class="tr-dom" aria-label="Domínio da árvore">
+          <div class="tr-dom__hd"><b data-dom-nome>{ativa.nome}</b><span data-dom-total></span></div>
+          <div class="tr-dom__ramos" data-dom-ramos></div>
+          <div class="tr-lista" data-lista role="list"></div>
+        </div>
+
         <details class="tr-regras">
           <summary>Como a árvore funciona</summary>
           <ul>
@@ -150,28 +154,30 @@ const dados = {
       <!-- palco -->
       <section class="tr-palco" aria-label="Árvore" data-lenis-prevent>
         {arvores.map((a) => {
-          const { pos, arestas, ramos, aneis } = geo(a);
+          const { pos, arestas, ramos, linhas } = geo(a);
           return (
-            <div class="tr-arv" data-arvore={a.id} hidden={a.id !== ativa.id} style={`--cc:${a.cor}`}>
-              <div class="tr-arv__bg" aria-hidden="true">{a.img && <img src={a.img} alt="" loading={a.id === ativa.id ? 'eager' : 'lazy'} />}</div>
+            <div class="tr-arv is-grade" data-arvore={a.id} hidden={a.id !== ativa.id} style={`--cc:${a.cor}`}>
+              <div class="tr-arv__bg" aria-hidden="true">{a.img && <img src={a.img} alt="" loading={a.id === ativa.id ? 'eager' : 'lazy'} decoding="async" />}</div>
               <span class="tr-arv__k" aria-hidden="true">{a.kanji}</span>
               <div class="tr-campo">
-                <svg class="tr-linhas" viewBox="0 0 100 100" aria-hidden="true">
-                  <g class="tr-aneis">
-                    {aneis.map((n) => <circle cx="50" cy="50" r={n.r} class={n.g === 5 ? 'is-apice' : undefined} />)}
-                    <circle cx="50" cy="50" r="48.5" class="tr-runa" />
-                    <circle cx="50" cy="50" r="9.5" class="tr-runa tr-runa--in" />
-                  </g>
-                  {arestas.map(([de, para, alt]) => <line x1={pos[de].x} y1={pos[de].y} x2={pos[para].x} y2={pos[para].y} data-de={de} data-para={para} class={alt ? 'is-alt' : undefined} />)}
+                <div class="tr-graus" aria-hidden="true">
+                  {linhas.map((l) => <span class="tr-grau" style={`top:${l.y}%`}><b>{ROMANO[l.g]}</b></span>)}
+                </div>
+                <svg class="tr-linhas" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                  {arestas.map(([de, para, alt, d]) => <path d={d} data-de={de} data-para={para} class={alt ? 'is-alt' : undefined} />)}
                 </svg>
-                {ramos.map((r) => <span class="tr-ramo" style={`left:${r.x}%;top:${r.y}%`}>{r.nome}</span>)}
+                {ramos.map((r) => <span class="tr-ramo" style={`left:${r.x}%;top:${r.y}%`} title={r.tema}>{r.nome}</span>)}
                 <button class="tr-no tr-no--raiz" type="button" style={`left:${pos.raiz.x}%;top:${pos.raiz.y}%`} data-no="raiz" data-st="tem" aria-label={`${a.raiz.nome}, Raiz`}>
                   <span class="tr-no__d"><span class="tr-no__k">{a.kanji}</span></span>
                   <span class="tr-no__nome">{a.raiz.nome}</span>
                 </button>
-                {a.nos.map((n) => (
-                  <button class:list={['tr-no', `tr-no--g${n.grau}`, n.elo && 'tr-no--elo', n.estrela && 'tr-no--estrela', pos[n.id].y < 40 && 'tr-no--cima']} type="button" style={`left:${pos[n.id].x}%;top:${pos[n.id].y}%`} data-no={n.id} data-st="bloqueado" data-tipo={n.tipo} aria-label={`${n.nome}, ${n.elo ? 'Elo' : `${ROMANO[n.grau]}`}, ${TIPO[n.tipo]}`}>
-                    <span class="tr-no__d"><span class="tr-no__ic" aria-hidden="true"></span>{n.estrela && <span class="tr-no__estrela" title="Antiga Classe Avançada">★</span>}</span>
+                {a.nos.map((n, i) => (
+                  <button class:list={['tr-no', `tr-no--g${n.grau}`, n.elo && 'tr-no--elo', n.estrela && 'tr-no--estrela']} type="button" style={`left:${pos[n.id].x}%;top:${pos[n.id].y}%;--d:${120 + n.grau * 70 + (i % 4) * 25}`} data-no={n.id} data-st="bloqueado" data-tipo={n.tipo} aria-label={`${n.nome}, ${n.elo ? 'Elo' : `${ROMANO[n.grau]}`}, ${TIPO[n.tipo]}`}>
+                    <span class="tr-no__d">
+                      {n.img ? <img class="tr-no__img" src={n.img} alt="" loading="lazy" decoding="async" /> : <span class="tr-no__kj" aria-hidden="true">{n.k}</span>}
+                      <span class="tr-no__ic" aria-hidden="true"></span>
+                      {n.estrela && <span class="tr-no__estrela" title="Antiga Classe Avançada">★</span>}
+                    </span>
                     <span class="tr-no__nome">{n.nome}</span>
                   </button>
                 ))}
@@ -187,11 +193,11 @@ const dados = {
     </div>
 
     <!-- abas: lombadas de volume -->
-    <nav class="tr-abas wrap" aria-label="Classes de Mago">
+    <nav class="tr-abas is-orbes wrap" aria-label="Classes de Mago">
       {arvores.map((a, i) => (
         <a href={`/arvores/?classe=${a.id}`} class="tr-aba" data-aba={a.id} aria-current={a.id === ativa.id ? 'page' : undefined} style={`--cc:${a.cor}`}>
           <span class="tr-aba__n">{String(i + 1).padStart(2, '0')}</span>
-          <span class="tr-aba__k" aria-hidden="true">{a.kanji}</span>
+          <span class="tr-aba__orbe" aria-hidden="true">{a.img && <img src={a.img} alt="" loading="lazy" decoding="async" width="62" height="62" />}<span class="tr-aba__k">{a.kanji}</span></span>
           <span class="tr-aba__t">{curto(a.nome)}</span>
           {a.id === minha.id && <span class="tr-aba__sua">{real ? 'Sua' : 'Exemplo'}</span>}
         </a>
@@ -231,7 +237,7 @@ const dados = {
 <script>
   import { bloqueio, estados, gastos } from '../lib/arvore-regras.js';
 
-  type No = { id: string; nome: string; texto: string; ramo: string[]; grau: number; elo?: boolean; custo: number; estagioMin: number; requer: string[][]; tipo: string; usos?: string; estrela?: boolean };
+  type No = { id: string; k?: string; nome: string; texto: string; ramo: string[]; grau: number; elo?: boolean; custo: number; estagioMin: number; requer: string[][]; tipo: string; usos?: string; estrela?: boolean };
   type Arv = { id: string; nome: string; papel: string; raiz: { nome: string; texto: string }; ramos: { id: string; nome: string }[]; nos: No[] };
   const D = JSON.parse(document.getElementById('av-dados')!.textContent!) as { estagio: number; pontos: number; tem: string[]; minha: string; real: boolean; podeGravar: boolean; logado: boolean; arvores: Arv[] };
   const raiz = document.querySelector<HTMLElement>('[data-arvores]')!;
@@ -261,7 +267,7 @@ const dados = {
       if (id === 'raiz') return;
       el.dataset.st = base.includes(id) ? 'tem' : plano.includes(id) ? 'plano' : st[id];
     });
-    palco().querySelectorAll<SVGLineElement>('line').forEach((l) => {
+    palco().querySelectorAll<SVGPathElement>('path[data-de]').forEach((l) => {
       const de = l.dataset.de!, para = l.dataset.para!;
       const ok = (x: string) => x === 'raiz' || base.includes(x) || plano.includes(x);
       l.dataset.st = base.includes(para) && ok(de) ? 'tem' : plano.includes(para) && ok(de) ? 'plano' : '';
@@ -270,6 +276,45 @@ const dados = {
     $('[data-livres]').textContent = String(Math.max(0, D.pontos - gastos(mine, tem)));
     detalhe();
     planoUI();
+    lista(st);
+  }
+
+  // dossiê: quanto de cada ramo você domina e a lista das 24, clicável
+  function lista(st: Record<string, string>) {
+    const a = arv();
+    const base = temNa(a);
+    const estado = (id: string) => base.includes(id) ? 'tem' : plano.includes(id) ? 'plano' : st[id];
+    const ROT: Record<string, string> = { tem: 'Tem', plano: 'Plano', livre: 'Livre', bloqueado: '' };
+    $('[data-dom-nome]').textContent = a.nome;
+    $('[data-dom-total]').textContent = a.id === D.minha ? `${base.length} de ${a.nos.length}` : `${a.nos.length} habilidades`;
+    const ramos = $('[data-dom-ramos]');
+    ramos.innerHTML = '';
+    for (const r of a.ramos) {
+      const nos = a.nos.filter((n) => n.ramo.includes(r.id));
+      const t = nos.filter((n) => base.includes(n.id)).length;
+      const d = document.createElement('div');
+      d.className = 'tr-dom__ramo';
+      d.innerHTML = `<span></span><small>${t}/${nos.length}</small><i style="--p:${Math.round((t / nos.length) * 100)}%"></i>`;
+      d.querySelector('span')!.textContent = r.nome;
+      ramos.append(d);
+    }
+    const ol = $('[data-lista]');
+    ol.innerHTML = '';
+    const grupos: [string, No[]][] = a.ramos.map((r) => [r.nome, a.nos.filter((n) => !n.elo && n.ramo[0] === r.id)]);
+    grupos.push(['Elos', a.nos.filter((n) => n.elo)]);
+    for (const [nome, nos] of grupos) {
+      const g = document.createElement('p'); g.className = 'tr-lista__g'; g.textContent = nome; ol.append(g);
+      for (const n of nos) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.dataset.alvo = n.id; b.dataset.st = estado(n.id); b.dataset.tipo = n.tipo; b.setAttribute('role', 'listitem');
+        b.classList.toggle('is-sel', n.id === sel);
+        b.innerHTML = '<span class="tr-lista__k" aria-hidden="true"></span><span class="tr-lista__n"></span><span class="tr-lista__s"></span>';
+        (b.children[0] as HTMLElement).textContent = n.k ?? '';
+        (b.children[1] as HTMLElement).textContent = n.nome;
+        (b.children[2] as HTMLElement).textContent = ROT[b.dataset.st] || (n.elo ? 'Elo' : ROMANO[n.grau].replace('Grau ', ''));
+        ol.append(b);
+      }
+    }
   }
 
   function detalhe() {
@@ -353,6 +398,13 @@ const dados = {
   }
 
   raiz.addEventListener('click', (e) => {
+    const it = (e.target as Element).closest<HTMLElement>('[data-alvo]');
+    if (it) {
+      sel = it.dataset.alvo!; pinta();
+      const no = palco().querySelector<HTMLElement>(`.tr-no[data-no="${sel}"]`);
+      if (no) { dica(no); no.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); }
+      return;
+    }
     const el = (e.target as Element).closest<HTMLElement>('.tr-no[data-no]');
     if (el) { sel = el.dataset.no!; if (planejando && el.dataset.st === 'livre' && !plano.includes(sel)) plano.push(sel); pinta(); dica(el); return; }
     dica(null);

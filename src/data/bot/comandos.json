@@ -1386,7 +1386,7 @@
   },
   {
    "nome": "jornada",
-   "texto": "Jornada de Trabalho: post de 500 caracteres, 1 por ciclo; paga o salário e produz",
+   "texto": "Jornada de Trabalho: post de 500 caracteres, até 3 por ciclo; paga e produz",
    "pasta": "economia",
    "opcoes": [
     {

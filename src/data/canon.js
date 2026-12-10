@@ -39,7 +39,7 @@ export const paginas = [
   { slug: 'conhecimentos', cap: 'progressao', num: '17', titulo: 'Conhecimentos', resumo: 'Comuns, Incomuns e Perdidos', essencial: ['Conhecimentos são o que o personagem sabe fazer fora da magia.', 'Comuns se estudam em Bibliotecas; Incomuns e Perdidos vêm de giros, Cápsulas e eventos.', 'Eles abrem Profissões e a cura de Ferimentos.'] },
   { slug: 'missoes', cap: 'aventura', num: '18', titulo: 'Missões', resumo: 'Do Rank F ao Rank S, pelo bot', essencial: ['O bot publica as missões por Rank, de F a S.', 'Cada jogador faz até 2 missões a cada 24 horas.', 'Missões pagam Méritos ou Antiméritos, Yuls e Cristais.'] },
   { slug: 'criaturas', cap: 'aventura', num: '19', titulo: 'Criaturas', resumo: 'Domação, Assimilação e Familiares', essencial: ['Toda criatura tem um Rank, como as missões.', 'Domar exige cenas escritas, não sorte.', 'Assimilação e Familiar das Bruxas são vínculos mais fundos.'] },
-  { slug: 'profissoes', cap: 'sustento', num: '20', titulo: 'Profissões', resumo: 'Doze ofícios, licenças e salário', essencial: ['Uma Profissão principal (e uma secundária no 6º Estágio), aberta por um Conhecimento e uma licença.', 'Cada Jornada de Trabalho (um post de 500 caracteres por ciclo) paga o salário do grau.', 'Aprendiz, Oficial e Mestre: só o Mestre faz Obras-Primas e abre Corporação.'] },
+  { slug: 'profissoes', cap: 'sustento', num: '20', titulo: 'Profissões', resumo: 'Doze ofícios, licenças e salário', essencial: ['Uma Profissão principal (e uma secundária no 6º Estágio), aberta por um Conhecimento e uma licença.', 'Cada Jornada de Trabalho (um post de 500 caracteres, até 3 por ciclo) paga o salário do grau.', 'Aprendiz, Oficial e Mestre: só o Mestre faz Obras-Primas e abre Corporação.'] },
   { slug: 'mineracao', cap: 'sustento', num: '21', titulo: 'Mineração', resumo: 'Jazidas, Minas Profundas e refino', essencial: ['Cada Jornada numa jazida rende uma quantidade fixa de Recursos, sem dados.', 'Toda jazida tem uma Reserva e se esgota; o Achado vem a cada 10 Jornadas.', 'As Minas Profundas pagam mais e cobram em Ferimentos.'] },
   { slug: 'itens', cap: 'sustento', num: '22', titulo: 'Itens Mágicos', resumo: 'Qualidade, forja e encantamentos', essencial: ['Material, artesão e encantamentos definem um item.', 'A qualidade vai de Comum (+0) a Obra-Prima (+2 Acréscimos).', 'Encantamentos são gravados com Pó de Cristal, que vem das minas.'] },
   { slug: 'terras', cap: 'sustento', num: '23', titulo: 'Terras', resumo: 'Lotes, minas, estufas e feudos', essencial: ['Quase toda a terra de Diamond morreu: o Vigor do solo decide o que ela produz.', 'Compre um lote, construa Oficina, Loja ou Estufa e dê bônus ao seu ofício.', 'Toda terra paga 2% do valor por semana ao Tesouro.'] },
@@ -1656,13 +1656,13 @@ export const profissoes = {
   regras: [
     ['Quantas', 'Uma Profissão principal. Uma secundária a partir do 6º Estágio.'],
     ['Licença', 'Emitida pela Corporação do ofício, na Coroa: 200 Yuls para a classe nativa do ofício e 1.000 para as outras. Ofícios do Fosso não têm licença nem pagam imposto, mas podem render prisão.'],
-    ['Jornada de Trabalho', 'Um post de RP de 500 caracteres, 1 por ciclo, como os treinos. Rende o salário do grau e conta para subir de grau.'],
+    ['Jornada de Trabalho', 'Um post de RP de 500 caracteres, até 3 por ciclo de 24 h (somando todas as Profissões). Cada uma rende o salário do grau e conta para subir de grau.'],
     ['Carreiras', 'Generais e membros do Veio Negro podem ter ofício. A Forja paga soldo; o Veio Negro paga em Antiméritos e contrabando.'],
   ],
   graus: [
     ['I', 'Aprendiz', 'Licença', '40 Yuls por Jornada'],
-    ['II', 'Oficial', '15 Jornadas', '100 Yuls por Jornada'],
-    ['III', 'Mestre', '40 Jornadas, 6º Estágio e uma Obra-Prima avaliada pela Staff', '250 Yuls por Jornada; ensina Aprendizes e abre Corporação'],
+    ['II', 'Oficial', '10 Jornadas', '100 Yuls por Jornada'],
+    ['III', 'Mestre', '30 Jornadas, 6º Estágio e uma Obra-Prima avaliada pela Staff', '250 Yuls por Jornada; ensina Aprendizes e abre Corporação'],
   ],
   lista: [
     { nome: 'Mineiro', conhecimento: 'Nenhum', classe: 'Plebe', onde: 'Os Veios', produz: 'Minério e Cristais residuais' },
@@ -1699,7 +1699,7 @@ export const mineracao = {
   modificadores: [
     ['Ferramenta', 'Uma picareta Incomum ou melhor rende +1 do Recurso Comum por Jornada; uma Rara encurta o Achado para 8 Jornadas.'],
     ['Magia', 'Terra, Cristal, Ferro e Aço contam como Afinidade: +1 do Recurso Incomum da jazida.'],
-    ['Força', 'Com Força Colossal ou maior, o Mineiro faz duas Jornadas por ciclo, mas a segunda gasta Reserva em dobro.'],
+    ['Força', 'Com Força Colossal ou maior, o Mineiro faz uma 4ª Jornada de mina por ciclo, mas essa extra gasta Reserva em dobro.'],
     ['Grau do ofício', 'Oficial ganha +1 Ferro Cinzento por Jornada. Mestre lê a rocha e sabe quantas Jornadas a Reserva ainda tem.'],
   ],
   profundas: 'Abaixo das galerias esgotadas ficam as Minas Profundas, perto do Fosso. Uma expedição é uma missão pelo bot, com narrador, de Rank D a A. A recompensa é dividida pelo grupo: Obsidiana Viva no Rank B, Cristal Negro no Rank A.',

@@ -31,7 +31,7 @@ if (reduce) html.classList.add('no-anim');
 /* ---------------------------------------------------------------- rolagem */
 let lenis = null;
 if (!reduce && !leve) {
-  lenis = new Lenis({ lerp: 0.095, smoothWheel: true, wheelMultiplier: 1 });
+  lenis = new Lenis({ lerp: 0.14, smoothWheel: true, wheelMultiplier: 1 });
   lenis.on('scroll', ScrollTrigger.update);
   gsap.ticker.add((t) => lenis.raf(t * 1000));
   gsap.ticker.lagSmoothing(0);
@@ -341,7 +341,7 @@ function leave(href) {
   if (reduce || !tr) { location.href = href; return; }
   lenis?.stop();
   if (trTitle) trTitle.textContent = name;
-  gsap.timeline({ onComplete: () => { location.href = href; } })
+  gsap.timeline({ onComplete: () => { location.href = href; } }).timeScale(1.9)
     .set(tr, { visibility: 'visible' })
     .set(trTitle, { opacity: 0, yPercent: -40 })
     .fromTo(blades[0], { xPercent: -104 }, { xPercent: 0, duration: 0.7, ease: 'expo.inOut' }, 0)
@@ -361,13 +361,13 @@ function enter() {
     gsap.timeline({
       delay: 0.1,
       onComplete: () => { html.classList.remove('is-entering'); gsap.set(tr, { visibility: 'hidden' }); resolve(); },
-    })
+    }).timeScale(1.7)
       .to(trTitle, { opacity: 0, yPercent: -80, duration: 0.4, ease: 'power3.in' })
       .fromTo(slash, { strokeDashoffset: 1, opacity: 1 }, { strokeDashoffset: 0, duration: 0.22, ease: 'power3.in' }, 0.2)
       .to(blades[0], { xPercent: -30, yPercent: -110, duration: 0.95, ease: 'expo.inOut' }, 0.38)
       .to(blades[1], { xPercent: 30, yPercent: 110, duration: 0.95, ease: 'expo.inOut' }, 0.38)
       .to(slash, { opacity: 0, duration: 0.3 }, 0.45);
-    setTimeout(resolve, 900); // a página começa a animar antes das lâminas saírem
+    setTimeout(resolve, 450); // a página começa a animar antes das lâminas saírem
   });
 }
 
@@ -399,6 +399,7 @@ function preloader() {
     const el = $('.preloader');
     if (!el || html.classList.contains('no-preloader')) { el?.remove(); resolve(); return; }
     store.set('bd-seen', '1');
+    try { localStorage.setItem('bd-seen', '1'); } catch { /* sem storage */ }
     lenis?.stop();
     const halves = $$('.preloader__half', el);
     const inner = $('.preloader__in', el);
@@ -419,6 +420,7 @@ function preloader() {
       .to(halves[1], { xPercent: 40, yPercent: 100, duration: 1.1, ease: 'expo.inOut' }, 2.5)
       .to([cut, bar], { opacity: 0, duration: 0.3 }, 2.55);
     tl.call(resolve, null, 2.75);
+    tl.timeScale(1.7); // abertura curta: ~1,6 s
   });
 }
 

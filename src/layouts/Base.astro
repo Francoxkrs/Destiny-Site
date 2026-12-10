@@ -62,7 +62,7 @@ const busca = {
         var d = document.documentElement;
         d.classList.add('js');
         try {
-          if (sessionStorage.getItem('bd-seen')) d.classList.add('no-preloader');
+          if (sessionStorage.getItem('bd-seen') || localStorage.getItem('bd-seen')) d.classList.add('no-preloader');
           if (sessionStorage.getItem('bd-nav')) d.classList.add('is-entering');
         } catch (e) { d.classList.add('no-preloader'); }
         if (matchMedia('(prefers-reduced-motion: reduce)').matches) d.classList.add('no-preloader');

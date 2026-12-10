@@ -12,6 +12,9 @@ function iniciar(raiz) {
   const h = (tag, cls, pai) => { const e = document.createElement(tag); if (cls) e.className = cls; if (pai) pai.appendChild(e); return e; };
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // celular ou máquina fraca: menos partículas e nada de efeito caro
+  const leve = matchMedia('(pointer: coarse)').matches || innerWidth < 900 || (navigator.hardwareConcurrency ?? 8) <= 4;
+  if (leve) raiz.classList.add('mv--leve');
   let R = null; // último retrato do servidor
   let regiaoSel = 'coroa';
 
@@ -33,22 +36,34 @@ function iniciar(raiz) {
   // zoom mínimo: a arte sempre cobre o palco (sem faixa vazia em cima ou embaixo)
   const escMin = () => { const p = palco.getBoundingClientRect(); return Math.max(1, p.height / (p.width * H / W)); };
   const limites = () => { esc_ = Math.max(esc_, escMin()); const p = palco.getBoundingClientRect(), mw = p.width * esc_, mh = p.width * (H / W) * esc_; tx = Math.min(0, Math.max(p.width - mw, tx)); ty = mh > p.height ? Math.min(0, Math.max(p.height - mh, ty)) : (p.height - mh) / 2; };
-  const aplicar = () => { limites(); mundo.style.transform = `translate(${tx}px, ${ty}px) scale(${esc_})`; raiz.style.setProperty('--mv-txt', String(Math.max(.55, 1 / Math.sqrt(esc_)))); raiz.style.setProperty('--mv-av', String(Math.max(.6, 1 / Math.sqrt(esc_)))); raiz.classList.toggle('mv--perto', esc_ >= 1.7); };
-  const zoomEm = (fator, cx, cy) => { const n = Math.min(4, Math.max(escMin(), esc_ * fator)); const k = n / esc_; tx = cx - (cx - tx) * k; ty = cy - (cy - ty) * k; esc_ = n; aplicar(); };
+  // um quadro por vez: vários pointermove/wheel no mesmo quadro viram uma escrita só
+  let pedido = 0;
+  const aplicar = () => { if (!pedido) pedido = requestAnimationFrame(() => { pedido = 0; aplicarJa(); }); };
+  // enquanto arrasta ou dá zoom, as animações param (o navegador só move a imagem)
+  let paraMov = 0;
+  const movendo = () => { raiz.classList.add('is-movendo'); clearTimeout(paraMov); paraMov = setTimeout(() => raiz.classList.remove('is-movendo'), 220); };
+  let escAplicada = 0;
+  const folha = () => matchMedia('(max-width: 760px)').matches;
+  const aplicarJa = () => { limites(); mundo.style.transform = `translate(${tx}px, ${ty}px) scale(${esc_})`; if (esc_ !== escAplicada) { escAplicada = esc_; const base = folha() ? .66 : 1, k = base * Math.pow(esc_, -.75); raiz.style.setProperty('--mv-txt', k.toFixed(3)); raiz.style.setProperty('--mv-av', k.toFixed(3)); raiz.classList.toggle('mv--perto', palco.clientWidth * esc_ / W >= 1.2); } };
+  const zoomEm = (fator, cx, cy) => { const n = Math.min(4, Math.max(escMin(), esc_ * fator)); const k = n / esc_; tx = cx - (cx - tx) * k; ty = cy - (cy - ty) * k; esc_ = n; movendo(); aplicar(); };
   // centraliza um ponto da arte (px de 1600×1000) com um zoom
-  const focar = ([x, y], z = 2.2) => { const p = palco.getBoundingClientRect(); esc_ = Math.max(escMin(), z); const k = p.width / W * esc_; tx = p.width / 2 - x * k - (cartao.hidden ? 0 : Math.min(170, p.width * .2)); ty = p.height / 2 - y * k; aplicar(); };
+  // no celular o cartão sobe de baixo (folha), então o lugar vai para o terço de cima; no PC, para a esquerda do cartão
+  const focar = ([x, y], z = 2.2) => { const p = palco.getBoundingClientRect(); esc_ = Math.max(escMin(), z); const k = p.width / W * esc_; const aberto = !cartao.hidden; tx = p.width / 2 - x * k - (aberto && !folha() ? Math.min(170, p.width * .2) : 0); ty = (aberto && folha() ? p.height * .22 : p.height / 2) - y * k; aplicar(); };
+  // visão inteira, centrada (no celular a arte é mais larga que a tela: começa no meio, não na borda esquerda)
+  const centrar = () => { const p = palco.getBoundingClientRect(); esc_ = escMin(); tx = (p.width - p.width * esc_) / 2; ty = 0; aplicar(); };
   palco.addEventListener('wheel', (e) => { e.preventDefault(); const r = palco.getBoundingClientRect(); zoomEm(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
   const ptrs = new Map(); let ultimo = null, distPinca = 0;
   palco.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; palco.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); ultimo = [e.clientX, e.clientY]; palco.classList.add('is-arrastando'); });
   palco.addEventListener('pointermove', (e) => {
     if (!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId, [e.clientX, e.clientY]);
     if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (distPinca) { const r = palco.getBoundingClientRect(); zoomEm(d / distPinca, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top); } distPinca = d; return; }
-    tx += e.clientX - ultimo[0]; ty += e.clientY - ultimo[1]; ultimo = [e.clientX, e.clientY]; aplicar();
+    tx += e.clientX - ultimo[0]; ty += e.clientY - ultimo[1]; ultimo = [e.clientX, e.clientY]; movendo(); aplicar();
   });
   const solta = (e) => { ptrs.delete(e.pointerId); distPinca = 0; if (!ptrs.size) palco.classList.remove('is-arrastando'); else ultimo = [...ptrs.values()][0]; };
   palco.addEventListener('pointerup', solta); palco.addEventListener('pointercancel', solta);
-  raiz.querySelectorAll('[data-zoom]').forEach((b) => b.addEventListener('click', () => { const r = palco.getBoundingClientRect(); const z = +b.dataset.zoom; if (!z) { esc_ = escMin(); tx = 0; ty = 0; aplicar(); } else zoomEm(z > 0 ? 1.4 : 1 / 1.4, r.width / 2, r.height / 2); }));
+  raiz.querySelectorAll('[data-zoom]').forEach((b) => b.addEventListener('click', () => { const r = palco.getBoundingClientRect(); const z = +b.dataset.zoom; if (!z) centrar(); else zoomEm(z > 0 ? 1.4 : 1 / 1.4, r.width / 2, r.height / 2); }));
   palco.addEventListener('keydown', (e) => { const passo = 60; if (e.key === '+' || e.key === '=') zoomEm(1.25, palco.clientWidth / 2, palco.clientHeight / 2); else if (e.key === '-') zoomEm(.8, palco.clientWidth / 2, palco.clientHeight / 2); else if (e.key.startsWith('Arrow')) { e.preventDefault(); tx += e.key === 'ArrowLeft' ? passo : e.key === 'ArrowRight' ? -passo : 0; ty += e.key === 'ArrowUp' ? passo : e.key === 'ArrowDown' ? -passo : 0; aplicar(); } });
+  centrar();
   new ResizeObserver(aplicar).observe(palco);
   $('[data-mv-cheia]').addEventListener('click', () => (document.fullscreenElement ? document.exitFullscreen() : raiz.requestFullscreen?.()));
 
@@ -56,7 +71,6 @@ function iniciar(raiz) {
   let ceu = 'auto';
   const carregarArte = (img) => { if (img.dataset.src) { img.srcset = img.dataset.srcset; img.src = img.dataset.src; delete img.dataset.src; } };
   const artes = { noite: $('.mv__arte--noite'), inverno: $('.mv__arte--inverno') };
-  (window.requestIdleCallback ?? ((f) => setTimeout(f, 1500)))(() => Object.values(artes).forEach(carregarArte));
   raiz.querySelectorAll('[data-ceu]').forEach((b) => b.addEventListener('click', () => {
     ceu = b.dataset.ceu;
     raiz.querySelectorAll('[data-ceu]').forEach((x) => { x.classList.toggle('is-on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
@@ -105,13 +119,13 @@ function iniciar(raiz) {
 
   /* ------------------------------------------------ camada SVG fixa (recortes de região) */
   const defs = el('defs', {}, svg);
-  const borda = el('filter', { id: 'mv-borda', x: '-5%', y: '-5%', width: '110%', height: '110%' }, defs); el('feGaussianBlur', { stdDeviation: '14' }, borda);
   // máscara de borda macia por região: o clima esmaece na divisa em vez de cortar seco
-  for (const r of D.regioes) { const mk = el('mask', { id: `mv-r-${r.chave}`, maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: W, height: H }, defs); el('path', { d: r.contorno, fill: '#fff', filter: 'url(#mv-borda)' }, mk); }
-  const filtro = el('filter', { id: 'mv-turb', x: '-10%', y: '-10%', width: '120%', height: '120%' }, defs);
-  el('feTurbulence', { type: 'fractalNoise', baseFrequency: '0.006', numOctaves: '3', seed: '7' }, filtro);
-  el('feColorMatrix', { values: '0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.6 -0.55' }, filtro);
+  const contornos = {};
+  for (const r of D.regioes) { const cp = el('clipPath', { id: `mv-r-${r.chave}` }, defs); contornos[r.chave] = el('path', { d: r.contorno }, cp); }
+  // pontos sorteados só dentro da região (partícula fora do recorte gastaria animação à toa)
+  const dentro = (reg, n, rnd) => { const pth = contornos[reg]; const bb = pth.getBBox(); const pts = []; for (let t = 0; t < n * 8 && pts.length < n; t++) { const x = bb.x + rnd() * bb.width, y = bb.y + rnd() * bb.height; let ok = true; try { ok = pth.isPointInFill(new DOMPoint(x, y)); } catch { /* navegador antigo: aceita */ } if (ok) pts.push([x, y]); } return pts; };
   const luzG = el('radialGradient', { id: 'mv-luzg' }, defs); el('stop', { offset: '0', 'stop-color': '#ffd98a', 'stop-opacity': '.95' }, luzG); el('stop', { offset: '1', 'stop-color': '#ffb347', 'stop-opacity': '0' }, luzG);
+  const nev = el('radialGradient', { id: 'mv-nev' }, defs); el('stop', { offset: '0', 'stop-color': '#f1ede4', 'stop-opacity': '.9' }, nev); el('stop', { offset: '1', 'stop-color': '#f1ede4', 'stop-opacity': '0' }, nev);
   const gClima = el('g', { class: 'mv-clima' }, svg);
   const gNoite = el('g', { class: 'mv-noite', style: 'opacity:0' }, svg);
   el('rect', { width: W, height: H, fill: '#0a1530', opacity: '.5', style: 'mix-blend-mode:multiply' }, gNoite);
@@ -134,13 +148,13 @@ function iniciar(raiz) {
     fossoEl.classList.toggle('is-gas', R.clima.fosso?.[0]?.clima === 'gas');
     for (const r of D.regioes) {
       const c = R.clima[r.chave]?.[0]?.clima; if (!c || c === 'limpo') continue;
-      const g = el('g', { mask: `url(#mv-r-${r.chave})` }, gClima);
-      const [x0, y0, x1, y1] = [0, 0, W, H];
-      if (c === 'nevoa') { el('rect', { x: -60, y: 0, width: W + 120, height: H, filter: 'url(#mv-turb)', opacity: '.55', class: 'mv-nevoa' }, g); el('rect', { x: 0, y: 0, width: W, height: H, fill: '#e6e2d6', opacity: '.14' }, g); }
-      else if (c === 'geada') { el('rect', { width: W, height: H, fill: '#cfeaff', opacity: '.28', style: 'mix-blend-mode:screen' }, g); for (let i = 0; i < 40; i++) el('circle', { cx: x0 + rnd() * (x1 - x0), cy: y0 + rnd() * (y1 - y0), r: 1.4, fill: '#fff', class: 'mv-brilho', style: `--d:${rnd() * 2.4}s` }, g); }
+      const g = el('g', { 'clip-path': `url(#mv-r-${r.chave})` }, gClima);
+      const nP = reduz ? 0 : leve ? 18 : 55;
+            if (c === 'nevoa') { el('rect', { x: 0, y: 0, width: W, height: H, fill: '#e6e2d6', opacity: '.22' }, g); for (const [x, y] of dentro(r.chave, leve ? 6 : 12, rnd)) el('ellipse', { cx: x, cy: y, rx: 120, ry: 45, fill: 'url(#mv-nev)', opacity: '.8' }, g); }
+      else if (c === 'geada') { el('rect', { width: W, height: H, fill: '#cfeaff', opacity: '.28', style: 'mix-blend-mode:screen' }, g); for (const [x, y] of dentro(r.chave, nP, rnd)) el('circle', { cx: x, cy: y, r: 1.4, fill: '#fff', class: 'mv-brilho', style: `--d:${rnd() * 2.4}s` }, g); }
       else if (c === 'seca') el('rect', { width: W, height: H, fill: '#c9864a', opacity: '.22', style: 'mix-blend-mode:multiply' }, g);
-      else if (c === 'fuligem') { el('rect', { width: W, height: H, fill: '#3a3028', opacity: '.3', style: 'mix-blend-mode:multiply' }, g); for (let i = 0; i < 260; i++) el('circle', { cx: x0 + rnd() * (x1 - x0), cy: y0 + rnd() * (y1 - y0), r: 1 + rnd() * 1.8, fill: '#0e0c0a', class: 'mv-cinza', style: `--d:${rnd() * 7}s` }, g); }
-      else if (c === 'po') { for (let i = 0; i < 240; i++) el('circle', { cx: x0 + rnd() * (x1 - x0), cy: y0 + rnd() * (y1 - y0), r: .9 + rnd() * 1.6, fill: rnd() < .5 ? '#f4eaff' : '#ffe8a8', class: 'mv-brilho', style: `--d:${rnd() * 2.4}s` }, g); }
+      else if (c === 'fuligem') { el('rect', { width: W, height: H, fill: '#3a3028', opacity: '.3', style: 'mix-blend-mode:multiply' }, g); for (const [x, y] of dentro(r.chave, nP, rnd)) el('circle', { cx: x, cy: y, r: 1 + rnd() * 1.8, fill: '#0e0c0a', class: 'mv-cinza', style: `--d:${rnd() * 7}s` }, g); }
+      else if (c === 'po') { for (const [x, y] of dentro(r.chave, nP, rnd)) el('circle', { cx: x, cy: y, r: .9 + rnd() * 1.6, fill: rnd() < .5 ? '#f4eaff' : '#ffe8a8', class: 'mv-brilho', style: `--d:${rnd() * 2.4}s` }, g); }
       else if (c === 'mare') el('rect', { width: W, height: H, fill: '#58c7f0', opacity: '.2', class: 'mv-mare', style: 'mix-blend-mode:screen' }, g);
     }
   }
@@ -310,10 +324,11 @@ function iniciar(raiz) {
     const arte = ceu === 'auto' ? (inverno ? 'inverno' : noite ? 'noite' : 'dia') : ceu;
     const escuro = ceu === 'auto' ? noite : ceu === 'noite';
     if (arte !== 'dia') carregarArte(artes[arte]);
+    if (raiz.dataset.arte && raiz.dataset.arte !== arte) { const sai = $(`.mv__arte--${raiz.dataset.arte}`); sai?.classList.add('is-saindo'); setTimeout(() => sai?.classList.remove('is-saindo'), 1500); }
     raiz.dataset.arte = arte;
     raiz.classList.toggle('is-noite', escuro);
     // a arte de noite já vem com as luzes; no inverno de noite escurece por cima da arte de neve
-    gNoite.style.opacity = arte === 'inverno' && escuro ? '1' : '0';
+    const noiteInv = arte === 'inverno' && escuro; gNoite.style.display = noiteInv ? '' : 'none'; gNoite.style.opacity = noiteInv ? '1' : '0';
     if (arte !== ultimaArte) { ultimaArte = arte; desenharNeve(); }
     moverViajantes();
   }
@@ -324,7 +339,7 @@ function iniciar(raiz) {
     gNeve.replaceChildren();
     if (raiz.dataset.arte !== 'inverno' || reduz) return;
     const rn = (() => { let a = 7; return () => { a = (a * 16807) % 2147483647; return a / 2147483647; }; })();
-    for (let i = 0; i < 140; i++) el('circle', { cx: (rn() * 1.05 * W).toFixed(0), cy: (rn() * H).toFixed(0), r: (.8 + rn() * 1.6).toFixed(1), fill: '#fff', opacity: (.5 + rn() * .5).toFixed(2), class: 'mv-neve', style: `--d:${(rn() * 9).toFixed(1)}s; --t:${(7 + rn() * 6).toFixed(1)}s` }, gNeve);
+    for (let i = 0; i < (leve ? 35 : 80); i++) el('circle', { cx: (rn() * 1.05 * W).toFixed(0), cy: (rn() * H).toFixed(0), r: (.8 + rn() * 1.6).toFixed(1), fill: '#fff', opacity: (.5 + rn() * .5).toFixed(2), class: 'mv-neve', style: `--d:${(rn() * 9).toFixed(1)}s; --t:${(7 + rn() * 6).toFixed(1)}s` }, gNeve);
   }
 
   /* ------------------------------------------------ resumo (hover) e cartão do lugar (clique) */

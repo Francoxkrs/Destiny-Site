@@ -14,7 +14,9 @@ ScrollTrigger.config({ ignoreMobileResize: true });
 
 const html = document.documentElement;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+// Modo Leve (html.leve, decidido no <head> do Base.astro): sem rolagem suave, cursor, ímã nem efeitos que seguem o mouse.
+const leve = html.classList.contains('leve');
+const fine = !leve && matchMedia('(hover: hover) and (pointer: fine)').matches;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const store = {
@@ -28,7 +30,7 @@ if (reduce) html.classList.add('no-anim');
 
 /* ---------------------------------------------------------------- rolagem */
 let lenis = null;
-if (!reduce) {
+if (!reduce && !leve) {
   lenis = new Lenis({ lerp: 0.095, smoothWheel: true, wheelMultiplier: 1 });
   lenis.on('scroll', ScrollTrigger.update);
   gsap.ticker.add((t) => lenis.raf(t * 1000));
@@ -874,3 +876,24 @@ async function boot() {
 }
 
 boot();
+
+/* ---------------------------------------------------------------- Modo Leve (botão do menu) */
+// A escolha fica no navegador (bd-leve = '1' ou '0'). Sem escolha, o <head> liga sozinho no celular e em PC fraco.
+(function modoLeve() {
+  const btn = $('[data-leve-toggle]');
+  if (!btn) return;
+  const estado = $('[data-leve-estado]', btn);
+  const nota = $('[data-leve-nota]');
+  const auto = html.hasAttribute('data-leve-auto');
+  const pinta = () => {
+    btn.setAttribute('aria-pressed', String(leve));
+    if (estado) estado.textContent = leve ? (auto ? 'Ligado (automático)' : 'Ligado') : 'Desligado';
+  };
+  pinta();
+  btn.addEventListener('click', () => {
+    try { localStorage.setItem('bd-leve', leve ? '0' : '1'); } catch { /* sem storage */ }
+    if (nota) nota.textContent = 'Aplicando…';
+    // Lenis, cursor e animações de rolagem nascem no carregamento: recarregar é o jeito limpo de trocar.
+    location.reload();
+  });
+})();

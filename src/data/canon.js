@@ -633,7 +633,7 @@ export const lugares = [
         "nome": "Mata de cinzas",
         "texto": "O último bosque de Diamond, cinza de fuligem. Caça, Madeira e Bestas que não gostam de visita.",
         "oficios": [
-          "Caçador"
+          "Mateiro"
         ],
         "perigo": "F, E, D"
       },
@@ -1658,6 +1658,7 @@ export const profissoes = {
     ['Licença', 'Emitida pela Corporação do ofício, na Coroa: 200 Yuls para a classe nativa do ofício e 1.000 para as outras. Ofícios do Fosso não têm licença nem pagam imposto, mas podem render prisão.'],
     ['Jornada de Trabalho', 'Um post de RP de 500 caracteres, até 3 por ciclo de 24 h (somando todas as Profissões). Cada uma rende o salário do grau e conta para subir de grau.'],
     ['Pedidos do Mundo', 'Todo dia às 6h cada região abre 2 encomendas de NPC, com 3 dias de prazo (/pedidos no bot). Cada unidade entregue paga o preço de compra da região, sem Dízimo, e ninguém entrega mais de 60% sozinho. Quando o pedido fecha, quem entregou ganha +30%, +1 Jornada no grau da Profissão e influência para a facção no lugar da entrega.'],
+    ['Serviços', 'Trabalhar para outro Marcado vale como ofício: cada serviço paga o salário do grau e soma +1 Jornada, fora das 3 do dia (até 3 serviços por dia). Médico: tratar Ferimento de outro pelo /saude. Notário: taxa de 5% (10 a 500 Yuls) em cada Contrato que registra. Magistrado: 10% do imposto semanal das terras, dividido entre os Magistrados. Mercador: Banca que vende mesmo com ele fora (/mercado banca). Mateiro: aviso antes de cada criatura e o dobro de Partes.'],
     ['Carreiras', 'Generais e membros do Veio Negro podem ter ofício. A Forja paga soldo; o Veio Negro paga em Antiméritos e contrabando.'],
   ],
   graus: [
@@ -1667,16 +1668,16 @@ export const profissoes = {
   ],
   lista: [
     { nome: 'Mineiro', conhecimento: 'Nenhum', classe: 'Plebe', onde: 'Os Veios', produz: 'Minério e Cristais residuais' },
-    { nome: 'Caçador', conhecimento: 'Arquearia ou Combate', classe: 'Plebe', onde: 'Fronteira Cinzenta', produz: 'Couro, carne e Partes de Criaturas' },
+    { nome: 'Mateiro', conhecimento: 'Arquearia ou Combate', classe: 'Plebe', onde: 'Fronteira Cinzenta', produz: 'Couro, carne, Partes de Criaturas (o dobro na caçada) e rastreio das criaturas' },
     { nome: 'Ferreiro', conhecimento: 'Produção', classe: 'Plebe', onde: 'Os Veios', produz: 'Lingotes, armas, armaduras e ferramentas' },
     { nome: 'Boticário', conhecimento: 'Herbalístico', classe: 'Plebe', onde: 'Os Veios', produz: 'Poções, remédios e consumíveis' },
     { nome: 'Cultivador de Estufa', conhecimento: 'Herbalístico ou Botânica Arcana', classe: 'Nobreza', onde: 'O Lapidário', produz: 'Comida e ervas raras' },
-    { nome: 'Médico', conhecimento: 'Medicinal', classe: 'Nobreza', onde: 'O Lapidário', produz: 'Tratamento cobrado e cirurgias' },
+    { nome: 'Médico', conhecimento: 'Medicinal', classe: 'Nobreza', onde: 'O Lapidário', produz: 'Trata Ferimentos de outros (serviço), cirurgias' },
     { nome: 'Engenheiro', conhecimento: 'Científico ou Engenharia', classe: 'Nobreza', onde: 'O Lapidário', produz: 'Máquinas, catalisadores, próteses e encantamentos' },
     { nome: 'Lapidador de Cristais', conhecimento: 'Científico', classe: 'Nobreza', onde: 'O Lapidário', produz: 'Lentes, Núcleos, Pó de Cristal e Discos Virgens' },
-    { nome: 'Mercador', conhecimento: 'Oratória', classe: 'Nobreza', onde: 'Qualquer cidade', produz: 'Compra e revende; abre Loja' },
-    { nome: 'Notário', conhecimento: 'Retórica', classe: 'Realeza', onde: 'A Coroa', produz: 'Registra Contratos e Escrituras' },
-    { nome: 'Magistrado', conhecimento: 'Retórica', classe: 'Realeza', onde: 'A Coroa', produz: 'Julga e cobra impostos de terras' },
+    { nome: 'Mercador', conhecimento: 'Oratória', classe: 'Nobreza', onde: 'Qualquer cidade', produz: 'Compra e revende; Banca que vende com ele fora' },
+    { nome: 'Notário', conhecimento: 'Retórica', classe: 'Realeza', onde: 'A Coroa', produz: 'Registra Contratos e Escrituras; 5% de taxa' },
+    { nome: 'Magistrado', conhecimento: 'Retórica', classe: 'Realeza', onde: 'A Coroa', produz: 'Julga e fica com 10% do imposto das terras' },
     { nome: 'Contrabandista', conhecimento: 'Oratória', classe: 'Nenhuma', onde: 'O Fosso', produz: 'Recursos sem imposto, itens proibidos e Discos Brutos' },
   ],
   ligacoes: [
@@ -1707,7 +1708,7 @@ export const mineracao = {
   perigos: [
     ['Desabamento', 'Ferimento II em todos, ou III em quem está na frente', 'Resistência Extrema ou um Engenheiro no grupo'],
     ['Gás de Mana', 'Doença de Mana após 3 turnos', 'Pele de Mana ou máscara de Engenheiro'],
-    ['Criaturas das profundezas', 'Confronto com uma criatura do Bestiário', 'Combate; um Caçador no grupo'],
+    ['Criaturas das profundezas', 'Confronto com uma criatura do Bestiário', 'Combate; um Mateiro no grupo'],
     ['Escuridão total', '-1 Acréscimo em Velocidade sem luz', 'Lanterna de Quartzo, magia de luz ou fogo'],
   ],
   prospeccao: 'Um Mineiro Oficial ou Mestre pode gastar 3 Jornadas procurando um veio novo numa região. No fim, a Staff revela o que ele achou conforme a região e o Renome, sem sorteio. A jazida nova precisa de Concessão da Coroa (um Contrato com Notário) ou vira mina ilegal do Veio Negro.',

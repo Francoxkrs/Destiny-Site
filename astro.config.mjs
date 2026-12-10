@@ -127,6 +127,8 @@ export default defineConfig({
   output: 'static',
   adapter: vercel(),
   devToolbar: { enabled: false },
+  // baixa a página quando o mouse passa no link (ou o dedo encosta): o clique abre na hora
+  prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
   build: { format: 'directory' },
   trailingSlash: 'ignore',
   integrations: [indiceDeBusca()],

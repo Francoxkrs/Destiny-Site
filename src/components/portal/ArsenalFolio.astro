@@ -1,0 +1,164 @@
+---
+// Fólio Arsenal da /ficha: o equipamento do bot num quadro de grimório.
+// Esquerda: armas e armadura; centro: o Marcado com Título e Traços; direita: catalisador, ferramenta e prótese.
+// Cada espaço mostra a qualidade pela moldura e os Engastes como losangos de cristal. Tocar abre a ficha da peça.
+import '../../styles/arsenal.css';
+const { ars, nome, tracos = [], titulo, img, podeMexer, exemplo } = Astro.props;
+const esq = ars ? ars.espacos.filter((e) => e.lado === 'esq') : [];
+const dir = ars ? ars.espacos.filter((e) => e.lado === 'dir') : [];
+const todas = ars ? [...ars.espacos.filter((e) => e.item).map((e) => ({ ...e.item, espacoNome: e.nome })), ...ars.mochila] : [];
+const sinal = (n) => (n > 0 ? `+${String(n).replace('.', ',')}` : '0');
+const QK = ['常', '良', '稀', '極', '至'];
+---
+<section class="gv-sec ar" id="gv-arsenal" role="tabpanel" aria-labelledby="gv-tab-arsenal" hidden data-ar>
+  <h2 class="gv-titulo">Arsenal</h2>
+  <p class="gv-sub">O que {nome} leva no corpo. É o mesmo equipamento do <code>/inventario</code> do bot: trocar aqui troca lá.</p>
+
+  {!ars ? (
+    <p class="gv-nota">Não consegui ler o equipamento agora. Tente abrir a ficha de novo.</p>
+  ) : (
+    <>
+      <div class="ar-quadro">
+        {[esq, dir].map((col, ci) => (
+          <ul class:list={['ar-col', ci ? 'ar-col--dir' : 'ar-col--esq']}>
+            {col.map((e) => (
+              <li>
+                <button type="button" class:list={['ar-slot', !e.item && 'is-vazio', e.item?.rachado && 'is-rachado', e.item?.ressonancia && 'is-resso']}
+                  data-q={e.item ? e.item.qi : undefined} data-ar-abre={e.item ? e.item.id : `vazio:${e.chave}`}
+                  aria-label={e.item ? `${e.nome}: ${e.item.nome}, ${e.item.qualidade}` : `${e.nome}: vazio`}>
+                  <span class="ar-slot__k" aria-hidden="true">{e.k}</span>
+                  <span class="ar-slot__t">
+                    <small>{e.nome}</small>
+                    <b>{e.item ? e.item.nome : 'Vazio'}</b>
+                    {e.item && <em>{e.item.qualidade}{e.item.bonus ? ` · ${sinal(e.item.bonus)}` : ''}</em>}
+                  </span>
+                  {e.item && e.item.engastes.length > 0 && (
+                    <span class="ar-gemas" aria-label={`${e.item.engastes.filter(Boolean).length} de ${e.item.engastes.length} engastes`}>
+                      {e.item.engastes.map((g) => <i class:list={[g ? `is-${g.cor}` : 'is-livre']}></i>)}
+                    </span>
+                  )}
+                  {e.item?.ressonancia && <span class="ar-selo" aria-hidden="true">共</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ))}
+
+        <div class="ar-centro">
+          <div class="ar-fig">
+            <span class="ar-fig__circ" aria-hidden="true"></span>
+            {img ? <img src={img} alt="" loading="lazy" decoding="async" /> : <span class="ar-fig__k" aria-hidden="true">魂</span>}
+          </div>
+          <p class="ar-titulo">{titulo ? <b>{titulo}</b> : <span>Sem título</span>}</p>
+          <p class="ar-bonus"><b>{sinal(ars.bonus)}</b><span>Acréscimos das peças</span></p>
+          <ul class="ar-tracos" aria-label="Traços">
+            {tracos.length ? tracos.map((t) => <li>{t}</li>) : <li class="is-vaga">Sem Traço</li>}
+          </ul>
+        </div>
+      </div>
+
+      {ars.ressonante && (
+        <p class="ar-resso">
+          <span aria-hidden="true">共</span>
+          <span><b>Em Ressonância: {ars.ressonante.nome}</b>
+            {ars.ressonante.ressonancia.nivel ? ` · ${ars.ressonante.ressonancia.nome}` : ''}
+            {ars.ressonante.ressonancia.proximo ? ` · ${ars.ressonante.ressonancia.missoes} de ${ars.ressonante.ressonancia.proximo.missoes} missões para ${ars.ressonante.ressonancia.proximo.nome}` : ' · Desperta'}</span>
+        </p>
+      )}
+
+      <div class="ar-pecas" data-ar-pecas>
+        {todas.map((it) => (
+          <article class="ar-peca" data-ar-peca={it.id} data-q={it.qi} hidden>
+            <header>
+              <span class="ar-peca__k" aria-hidden="true">{QK[it.qi]}</span>
+              <div>
+                <small class="gv-mono">{it.tipo} · {it.qualidade}{it.espaco ? ` · ${it.espacoNome}` : ' · na mochila'}</small>
+                <h3>{it.nome}</h3>
+                {it.nome !== it.nomeBase && <p class="ar-peca__base">{it.nomeBase}</p>}
+              </div>
+            </header>
+            <dl class="gv-dl">
+              {it.atributo && <><dt>Atributo</dt><dd>{it.atributo}{it.bonus ? ` · ${sinal(it.bonus)} Acréscimo` : ''}</dd></>}
+              <dt>Encantamentos</dt><dd>{it.encantamentos.length} de {it.encantMax}</dd>
+              {it.engastes.length > 0 && <><dt>Engastes</dt><dd>{it.engastes.filter(Boolean).length} de {it.engastes.length}</dd></>}
+              {it.material && <><dt>Material</dt><dd>{it.material}</dd></>}
+              {it.feitoPor && <><dt>Feito por</dt><dd>{it.feitoPor}</dd></>}
+            </dl>
+            {it.encantamentos.length > 0 && <ul class="ar-lista">{it.encantamentos.map((e) => <li><b>{e.nome}</b>{e.efeito}</li>)}</ul>}
+            {it.engastes.some(Boolean) && <ul class="ar-lista">{it.engastes.filter(Boolean).map((g) => <li><b class:list={['ar-cristal', `is-${g.cor}`]}>{g.nome}</b>{g.efeito}</li>)}</ul>}
+            {it.ressonancia && (
+              <div class="ar-rbar">
+                <span class="gv-mono">Ressonância · {it.ressonancia.missoes} missões</span>
+                <ol>{[3, 8, 15].map((m, i) => <li class:list={[it.ressonancia.missoes >= m && 'is-foi']}><b>{['Vínculo', 'Nome', 'Despertar'][i]}</b><small>{m}</small></li>)}</ol>
+              </div>
+            )}
+            {it.traco && <p class="ar-marca">Traço de Criatura: {it.traco}</p>}
+            {it.assinatura && <p class="ar-marca">Arma-Assinatura: +1 Acréscimo</p>}
+            {it.reliquia && <p class="ar-marca">Relíquia</p>}
+            {it.rachado && <p class="ar-marca is-ruim">Rachado: não soma até ser reparado</p>}
+            {podeMexer && (
+              <div class="ar-acoes">
+                {it.espaco
+                  ? <button type="button" class="gv-vest__eq" data-ar-tirar={it.espaco}>Tirar</button>
+                  : <button type="button" class="gv-vest__eq" data-ar-equipar={it.id}>Equipar</button>}
+              </div>
+            )}
+          </article>
+        ))}
+        <p class="ar-dica" data-ar-dica>Toque num espaço para ver a peça.</p>
+      </div>
+
+      <p class="gv-h5">Mochila · {ars.mochila.length} {ars.mochila.length === 1 ? 'peça' : 'peças'} para equipar</p>
+      {ars.mochila.length ? (
+        <ul class="ar-mochila" data-ar-mochila>
+          {ars.mochila.map((it) => (
+            <li><button type="button" data-q={it.qi} data-tipo={it.tipo} data-ar-abre={it.id}><i aria-hidden="true">{QK[it.qi]}</i><span><b>{it.nome}</b><small>{it.tipo} · {it.qualidade}</small></span></button></li>
+          ))}
+        </ul>
+      ) : <p class="gv-nota">{ars.vazio ? 'Nenhuma peça ainda. Compre no /loja, forje com um Ferreiro ou peça no painel de criação.' : 'Tudo o que você tem já está no corpo.'}</p>}
+      <p class="gv-vest__nota" data-ar-aviso>{exemplo ? 'Arsenal de exemplo. Entre com o Discord para ver o seu.' : podeMexer ? 'Engastar, encantar e reparar seguem no /equipamento do bot.' : ''}</p>
+    </>
+  )}
+</section>
+
+<script>
+  const raiz = document.querySelector<HTMLElement>('[data-ar]');
+  if (raiz) {
+    const pecas = Array.from(raiz.querySelectorAll<HTMLElement>('[data-ar-peca]'));
+    const dica = raiz.querySelector<HTMLElement>('[data-ar-dica]');
+    const aviso = raiz.querySelector<HTMLElement>('[data-ar-aviso]');
+    const mochila = Array.from(raiz.querySelectorAll<HTMLButtonElement>('[data-ar-mochila] button'));
+    const TIPO: Record<string, string> = { arma: 'Arma', arma2: 'Arma', armadura: 'Armadura', catalisador: 'Catalisador', ferramenta: 'Ferramenta', protese: 'Prótese' };
+    const abre = (alvo: string) => {
+      raiz.querySelectorAll('[data-ar-abre]').forEach((b) => b.classList.toggle('is-on', (b as HTMLElement).dataset.arAbre === alvo));
+      if (alvo.startsWith('vazio:')) {
+        // espaço vazio: destaca na mochila o que cabe nele
+        const tipo = TIPO[alvo.slice(6)];
+        const cabe = mochila.filter((b) => b.dataset.tipo === tipo);
+        mochila.forEach((b) => b.classList.toggle('is-cabe', cabe.includes(b)));
+        pecas.forEach((p) => { p.hidden = true; });
+        if (dica) { dica.hidden = false; dica.textContent = cabe.length ? `${cabe.length} ${cabe.length === 1 ? 'peça cabe' : 'peças cabem'} aqui: estão marcadas na mochila.` : 'Nada na mochila cabe aqui ainda.'; }
+        return;
+      }
+      mochila.forEach((b) => b.classList.remove('is-cabe'));
+      pecas.forEach((p) => { p.hidden = p.dataset.arPeca !== alvo; });
+      if (dica) dica.hidden = true;
+    };
+    raiz.querySelectorAll<HTMLElement>('[data-ar-abre]').forEach((b) => b.addEventListener('click', () => abre(b.dataset.arAbre!)));
+
+    const manda = async (b: HTMLButtonElement, corpo: object) => {
+      b.disabled = true;
+      try {
+        const r = await fetch('/api/arsenal', { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(corpo) });
+        if (r.ok) { location.hash = 'arsenal'; location.reload(); return; }
+        const c = await r.json().catch(() => ({}));
+        if (aviso) aviso.textContent = c.erro || 'Não deu certo. Tente de novo.';
+      } catch {
+        if (aviso) aviso.textContent = 'Sem conexão com o site. Tente de novo.';
+      }
+      b.disabled = false;
+    };
+    raiz.querySelectorAll<HTMLButtonElement>('[data-ar-equipar]').forEach((b) => b.addEventListener('click', () => manda(b, { acao: 'equipar', itemId: b.dataset.arEquipar })));
+    raiz.querySelectorAll<HTMLButtonElement>('[data-ar-tirar]').forEach((b) => b.addEventListener('click', () => manda(b, { acao: 'tirar', espaco: b.dataset.arTirar })));
+  }
+</script>

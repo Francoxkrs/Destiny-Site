@@ -1657,12 +1657,13 @@ export const profissoes = {
     ['Quantas', 'Uma Profissão principal. Uma secundária a partir do 6º Estágio.'],
     ['Licença', 'Emitida pela Corporação do ofício, na Coroa: 200 Yuls para a classe nativa do ofício e 1.000 para as outras. Ofícios do Fosso não têm licença nem pagam imposto, mas podem render prisão.'],
     ['Jornada de Trabalho', 'Um post de RP de 500 caracteres, até 3 por ciclo de 24 h (somando todas as Profissões). Cada uma rende o salário do grau e conta para subir de grau.'],
+    ['Pedidos do Mundo', 'Todo dia às 6h cada região abre 2 encomendas de NPC, com 3 dias de prazo (/pedidos no bot). Cada unidade entregue paga o preço de compra da região, sem Dízimo, e ninguém entrega mais de 60% sozinho. Quando o pedido fecha, quem entregou ganha +30%, +1 Jornada no grau da Profissão e influência para a facção no lugar da entrega.'],
     ['Carreiras', 'Generais e membros do Veio Negro podem ter ofício. A Forja paga soldo; o Veio Negro paga em Antiméritos e contrabando.'],
   ],
   graus: [
-    ['I', 'Aprendiz', 'Licença', '40 Yuls por Jornada'],
-    ['II', 'Oficial', '10 Jornadas', '100 Yuls por Jornada'],
-    ['III', 'Mestre', '30 Jornadas, 6º Estágio e uma Obra-Prima avaliada pela Staff', '250 Yuls por Jornada; ensina Aprendizes e abre Corporação'],
+    ['I', 'Aprendiz', 'Licença', '100 Yuls por Jornada'],
+    ['II', 'Oficial', '10 Jornadas', '200 Yuls por Jornada'],
+    ['III', 'Mestre', '30 Jornadas, 6º Estágio e uma Obra-Prima avaliada pela Staff', '400 Yuls por Jornada; ensina Aprendizes e abre Corporação'],
   ],
   lista: [
     { nome: 'Mineiro', conhecimento: 'Nenhum', classe: 'Plebe', onde: 'Os Veios', produz: 'Minério e Cristais residuais' },

@@ -7,9 +7,14 @@
  * Só mostra e explica: quem registra os treinos é o bot.
  */
 import { tecnicasArvore as T, grupos, regrasTecnicas } from '../data/tecnicas-arvore.js';
+import { tecnicasDoServidor } from '../lib/tecnicas-servidor.js';
+import '../styles/leque-vida.css';
 
 interface Props { ficha: any; real: boolean }
 const { ficha: f, real } = Astro.props;
+// gente de verdade: quantos Marcados do servidor dominam cada técnica (sem banco, não mostra nada)
+const serv = await tecnicasDoServidor();
+const quantos = (nome: string) => serv?.porTecnica[nome] ?? 0;
 
 /* ---------- estado de cada técnica (as mesmas regras do bot) ---------- */
 const sabe = new Set<string>(f.tecnicas ?? []);
@@ -100,7 +105,13 @@ const nos = T.map((t, i) => {
 const feitas = nos.filter((n) => n.s === 'tem').length;
 const livres = nos.filter((n) => n.s === 'livre').length;
 const primeira = (nos.find((n) => n.s === 'livre') ?? nos[0]).t;
-const dados = { tecnicas: nos.map(({ t, s }) => ({ id: t.id, nome: t.nome, grupo: t.grupo, estagio: t.estagio, controle: t.controle, texto: t.texto, quem: t.quem, requer: t.requer, elo: t.elo, treinos: t.treinos, st: s, falta: falta(t) })), grupos, real };
+const dados = { tecnicas: nos.map(({ t, s }) => ({ id: t.id, nome: t.nome, grupo: t.grupo, estagio: t.estagio, controle: t.controle, texto: t.texto, quem: t.quem, requer: t.requer, elo: t.elo, treinos: t.treinos, st: s, falta: falta(t), n: serv ? quantos(t.nome) : null, k: t.k })), grupos, real, marcados: serv?.marcados ?? null };
+const porGrupo = grupos.map((g) => { const d = nos.filter((n) => n.t.grupo === g.id); return { ...g, total: d.length, tem: d.filter((n) => n.s === 'tem').length }; }).filter((g) => g.total);
+const maisDominada = serv ? nos.filter((n) => !n.t.raiz).map((n) => ({ nome: n.t.nome, n: quantos(n.t.nome) })).sort((a, b) => b.n - a.n)[0] : null;
+// mana que corre: do sol até o seu anel e pelo anel para os dois lados
+const trilhoTronco = ray(0, 40, rr);
+const trilhoEsq = arc(rr, 0, -84), trilhoDir = arc(rr, 0, 84);
+const brasas = (() => { const r = rnd(41); return Array.from({ length: 12 }, (_, i) => { const dx = (r() - 0.5) * 90; return { d: `M${f1(OX + dx)},${OY - 30} q${f1((r() - 0.5) * 60)},-90 ${f1(dx * 0.8 + (r() - 0.5) * 40)},-${f1(150 + r() * 120)}`, dur: f1(3.5 + r() * 3), atraso: f1(r() * 5), raio: f1(1.2 + r() * 1.8) }; }); })();
 ---
 <div class="tr-corpo wrap lq" data-lq>
   <aside class="tr-dos" aria-label="Suas Técnicas">
@@ -112,6 +123,7 @@ const dados = { tecnicas: nos.map(({ t, s }) => ({ id: t.id, nome: t.nome, grupo
         <b>{feitas}</b>
         <span>de {T.length} técnicas dominadas<small>{livres ? `${livres} ${livres === 1 ? 'pronta' : 'prontas'} para treinar agora` : 'Suba de Estágio ou de Controle para abrir mais'}</small></span>
       </div>
+      {maisDominada && maisDominada.n > 0 && <p class="lq-serv"><span aria-hidden="true">衆</span>No servidor, a mais dominada é <b>{maisDominada.nome}</b> ({maisDominada.n} {maisDominada.n === 1 ? 'Marcado' : 'Marcados'}).</p>}
       {!real && <p class="tr-dos__aviso">{f.nome} no {f.estagio}º Estágio, de exemplo. <a href="/api/auth/login?volta=/arvores/%23tecnicas">Entre com o Discord</a> para ver as suas.</p>}
     </div>
 
@@ -121,6 +133,7 @@ const dados = { tecnicas: nos.map(({ t, s }) => ({ id: t.id, nome: t.nome, grupo
       <p class="tr-det__ramo" data-lq-grupo></p>
       <p class="tr-det__txt" data-lq-txt>{primeira.texto}</p>
       <ul class="tc-req" data-lq-req></ul>
+      <p class="lq-gente" data-lq-gente hidden></p>
       <p class="tr-det__st" data-lq-st></p>
     </div>
 
@@ -131,7 +144,16 @@ const dados = { tecnicas: nos.map(({ t, s }) => ({ id: t.id, nome: t.nome, grupo
   </aside>
 
   <section class="tr-palco lq-palco" aria-label="Leque das Técnicas de Mana" data-lenis-prevent>
+    <div class="lq-fams" role="toolbar" aria-label="Famílias de técnicas">
+      <button type="button" class="lq-fam is-on" data-lq-fam=""><span class="lq-fam__k" aria-hidden="true">扇</span>Todas</button>
+      {porGrupo.map((g) => <button type="button" class="lq-fam" data-lq-fam={g.id} title={g.texto}><span class="lq-fam__k" aria-hidden="true">{g.k}</span>{g.nome}<small>{g.tem}/{g.total}</small></button>)}
+    </div>
+    <p class="lq-famtxt" data-lq-famtxt hidden></p>
     <div class="lq-arv">
+      <div class="lq-carta" data-lq-carta hidden aria-hidden="true">
+        <span class="lq-carta__k"></span>
+        <div><p class="lq-carta__tag"></p><b class="lq-carta__n"></b><p class="lq-carta__s"></p><p class="lq-carta__g"></p></div>
+      </div>
       <svg class="lq-svg" viewBox={`0 0 ${W} ${H}`} role="group" aria-label={`Técnicas de Mana do 9º ao 1º Estágio. Você está no ${f.estagio}º.`}>
         <defs>
           <radialGradient id="lq-lit" cx={OX} cy={OY} r={rr + 40} gradientUnits="userSpaceOnUse"><stop offset="0" stop-color={RED} stop-opacity=".42" /><stop offset=".75" stop-color={RED} stop-opacity=".12" /><stop offset="1" stop-color={RED} stop-opacity="0" /></radialGradient>
@@ -164,6 +186,11 @@ const dados = { tecnicas: nos.map(({ t, s }) => ({ id: t.id, nome: t.nome, grupo
           </g>
           <path d={ray(0, 40, R(2))} stroke={BONE} stroke-width="12" stroke-linecap="round" filter="url(#lq-inkL)" class="lq-drw" data-d="200" data-t="1100" />
           <path d={ray(0, 40, rr)} stroke={RED} stroke-width="6" stroke-linecap="round" class="lq-drw" data-d="800" data-t="800" />
+          <g class="lq-vida" aria-hidden="true">
+            {[0, 1, 2, 3, 4, 5].map((i) => <circle r="3.2" fill="#fff4dc" class="lq-mote"><animateMotion dur="2.6s" begin={`${(i * 0.43).toFixed(2)}s`} repeatCount="indefinite" path={trilhoTronco} keyPoints="0;1" keyTimes="0;1" calcMode="linear" /><animate attributeName="opacity" values="0;1;1;0" dur="2.6s" begin={`${(i * 0.43).toFixed(2)}s`} repeatCount="indefinite" /></circle>)}
+            {[trilhoEsq, trilhoDir].map((tr, j) => [0, 1, 2].map((i) => <circle r="2.6" fill={RED} class="lq-mote"><animateMotion dur="4.2s" begin={`${(2.6 + j * 0.2 + i * 1.4).toFixed(2)}s`} repeatCount="indefinite" path={tr} /><animate attributeName="opacity" values="0;1;.8;0" dur="4.2s" begin={`${(2.6 + j * 0.2 + i * 1.4).toFixed(2)}s`} repeatCount="indefinite" /></circle>))}
+            {brasas.map((b) => <circle r={b.raio} fill={['#ffb36b', RED, '#fff4dc'][Math.round(b.raio) % 3]} class="lq-mote"><animateMotion dur={`${b.dur}s`} begin={`${b.atraso}s`} repeatCount="indefinite" path={b.d} /><animate attributeName="opacity" values="0;.9;0" dur={`${b.dur}s`} begin={`${b.atraso}s`} repeatCount="indefinite" /></circle>)}
+          </g>
           {rr > 120 && (
             <circle r="4.5" fill="#fff" cx={OX}><animate attributeName="cy" from={OY - 40} to={OY - rr} dur="2s" repeatCount="indefinite" /><animate attributeName="opacity" values="0;1;1;0" dur="2s" repeatCount="indefinite" /></circle>
           )}
@@ -202,7 +229,7 @@ const dados = { tecnicas: nos.map(({ t, s }) => ({ id: t.id, nome: t.nome, grupo
           const lc = s === 'longe' || trava ? 'rgba(236,230,217,.55)' : BONE;
           const sh = scallop(r, 1.8, 10, i);
           return (
-            <g class:list={['lq-no', t.nome === primeira.nome && 'is-sel']} data-lq-no={t.id} data-st={s} transform={`translate(${x},${y})`} tabindex="0" role="button" aria-label={`${t.nome}, ${t.estagio}º Estágio, Controle ${t.controle}%`}>
+            <g class:list={['lq-no', t.nome === primeira.nome && 'is-sel']} data-lq-no={t.id} data-g={t.grupo} data-st={s} transform={`translate(${x},${y})`} tabindex="0" role="button" aria-label={`${t.nome}, ${t.estagio}º Estágio, Controle ${t.controle}%`}>
               <g class="lq-pop" data-d={Math.round(600 + dist * 1.6)}>
                 <path d={sh} fill={INK} />
                 <g opacity={op}>
@@ -235,10 +262,10 @@ const dados = { tecnicas: nos.map(({ t, s }) => ({ id: t.id, nome: t.nome, grupo
 </div>
 
 <script>
-  type Tec = { id: string; nome: string; grupo: string; estagio: number; controle: number; texto: string; quem: string | null; requer: string | null; elo: boolean; treinos: string; st: string; falta: string[] };
+  type Tec = { id: string; nome: string; grupo: string; estagio: number; controle: number; texto: string; quem: string | null; requer: string | null; elo: boolean; treinos: string; st: string; falta: string[]; n: number | null; k: string };
   const box = document.querySelector<HTMLElement>('[data-lq]');
   if (box) {
-    const D = JSON.parse(document.getElementById('lq-dados')!.textContent!) as { tecnicas: Tec[]; grupos: { id: string; nome: string; k: string }[]; real: boolean };
+    const D = JSON.parse(document.getElementById('lq-dados')!.textContent!) as { tecnicas: Tec[]; grupos: { id: string; nome: string; k: string; texto: string }[]; real: boolean; marcados: number | null };
     const q = (s: string) => box.querySelector<HTMLElement>(s)!;
     const mostra = (id: string) => {
       const t = D.tecnicas.find((x) => x.id === id);
@@ -259,6 +286,9 @@ const dados = { tecnicas: nos.map(({ t, s }) => ({ id: t.id, nome: t.nome, grupo
       if (t.quem) linha(t.quem, !t.falta.some((x) => x.startsWith('Ser da Plebe')));
       const s = q('[data-lq-st]');
       s.dataset.st = t.st === 'tem' || t.st === 'livre' ? t.st : 'bloqueado';
+      const gente = q('[data-lq-gente]');
+      gente.hidden = t.n == null;
+      if (t.n != null) gente.textContent = t.n ? `${t.n} ${t.n === 1 ? 'Marcado domina' : 'Marcados dominam'} esta técnica no servidor.` : 'Ninguém no servidor domina esta técnica ainda. Pode ser você.';
       s.textContent = t.st === 'tem' ? 'Você já domina esta técnica.' : t.st === 'livre' ? (D.real ? 'Pronta: comece os Treinos de Técnica no Discord (/treinar tecnica).' : 'Pronta para treinar no Estágio deste exemplo.') : `Falta: ${t.falta.join(', ')}.`;
     };
     const no = (e: Event) => (e.target as Element).closest<SVGGElement>('[data-lq-no]');
@@ -267,6 +297,78 @@ const dados = { tecnicas: nos.map(({ t, s }) => ({ id: t.id, nome: t.nome, grupo
     box.addEventListener('pointerover', (e) => { if ((e as PointerEvent).pointerType !== 'mouse') return; const el = no(e); if (el) mostra(el.dataset.lqNo!); });
     box.addEventListener('focusin', (e) => { const el = no(e); if (el) mostra(el.dataset.lqNo!); });
     mostra(box.querySelector<SVGGElement>('.lq-no.is-sel')?.dataset.lqNo ?? D.tecnicas[0].id);
+
+    // carta da técnica perto do selo (mouse ou foco)
+    const carta = q('[data-lq-carta]');
+    const ST: Record<string, string> = { tem: 'Dominada', livre: 'Pronta para treinar', longe: 'Ainda longe', trava: 'Travada' };
+    const arvEl = box.querySelector<HTMLElement>('.lq-arv')!;
+    const svgEl = box.querySelector<SVGSVGElement>('.lq-svg')!;
+    function poeCarta(el: SVGGElement | null) {
+      if (!el) { carta.hidden = true; return; }
+      const t = D.tecnicas.find((x) => x.id === el.dataset.lqNo);
+      if (!t) { carta.hidden = true; return; }
+      const g = D.grupos.find((x) => x.id === t.grupo)!;
+      const cq = (c: string) => carta.querySelector<HTMLElement>(c)!;
+      carta.dataset.st = t.st;
+      cq('.lq-carta__k').textContent = t.k;
+      cq('.lq-carta__tag').textContent = `${g.nome} · ${t.estagio}º Estágio · Controle ${t.controle}%`;
+      cq('.lq-carta__n').textContent = t.nome;
+      cq('.lq-carta__s').textContent = t.st === 'tem' || t.st === 'livre' ? ST[t.st] : `Falta: ${t.falta.join(', ')}`;
+      cq('.lq-carta__g').textContent = t.n == null ? '' : t.n ? `${t.n} no servidor dominam` : 'Ninguém domina ainda';
+      const a = arvEl.getBoundingClientRect(), b = el.getBoundingClientRect();
+      const x = b.left - a.left + b.width / 2, y = b.top - a.top;
+      carta.hidden = false;
+      const w = carta.offsetWidth;
+      carta.style.left = `${Math.max(8, Math.min(a.width - w - 8, x - w / 2))}px`;
+      carta.style.top = `${y - carta.offsetHeight - 14 < 0 ? y + b.height + 14 : y - carta.offsetHeight - 14}px`;
+    }
+    box.addEventListener('pointerover', (e) => { if ((e as PointerEvent).pointerType === 'mouse') poeCarta(no(e)); });
+    box.addEventListener('pointerout', (e) => { if (!((e as PointerEvent).relatedTarget as Element | null)?.closest?.('[data-lq-no]')) carta.hidden = true; });
+    box.addEventListener('focusin', (e) => { const el = no(e); if (el && (e.target as Element).matches(':focus-visible')) poeCarta(el); });
+
+    // famílias: tocar numa aproxima aquele setor do leque e apaga o resto
+    const VB0 = svgEl.viewBox.baseVal;
+    const cheio = [VB0.x, VB0.y, VB0.width, VB0.height];
+    let vb = [...cheio];
+    let anim = 0;
+    const leve = document.documentElement.classList.contains('leve') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function vaiPara(alvo: number[]) {
+      cancelAnimationFrame(anim);
+      const de = [...vb], t0 = performance.now(), dur = leve ? 0 : 700;
+      const passo = (agora: number) => {
+        const k = dur ? Math.min(1, (agora - t0) / dur) : 1;
+        const e = 1 - Math.pow(1 - k, 4);
+        vb = de.map((v, i) => v + (alvo[i] - v) * e);
+        svgEl.setAttribute('viewBox', vb.map((v) => v.toFixed(1)).join(' '));
+        if (k < 1) anim = requestAnimationFrame(passo);
+      };
+      anim = requestAnimationFrame(passo);
+    }
+    const famTxt = q('[data-lq-famtxt]');
+    box.querySelectorAll<HTMLButtonElement>('[data-lq-fam]').forEach((bt) => bt.addEventListener('click', () => {
+      const fam = bt.dataset.lqFam!;
+      box.querySelectorAll('[data-lq-fam]').forEach((x) => x.classList.toggle('is-on', x === bt));
+      carta.hidden = true;
+      const nos = [...box.querySelectorAll<SVGGElement>('[data-lq-no]')];
+      nos.forEach((el) => el.classList.toggle('is-fora', !!fam && el.dataset.g !== fam));
+      svgEl.classList.toggle('is-foco', !!fam);
+      const g = D.grupos.find((x) => x.id === fam);
+      famTxt.hidden = !g;
+      if (g) famTxt.textContent = g.texto;
+      if (!fam) { vaiPara(cheio); return; }
+      const pts = nos.filter((el) => el.dataset.g === fam).map((el) => el.transform.baseVal.consolidate()!.matrix).map((m) => [m.e, m.f]);
+      let [x0, y0, x1, y1] = [Math.min(...pts.map((p) => p[0])), Math.min(...pts.map((p) => p[1])), Math.max(...pts.map((p) => p[0])), Math.max(...pts.map((p) => p[1]))];
+      x0 -= 130; x1 += 130; y0 -= 90; y1 += 110;
+      const asp = cheio[2] / cheio[3];
+      let w = Math.max(x1 - x0, 520), h = Math.max(y1 - y0, w / asp);
+      w = Math.max(w, h * asp);
+      const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+      const nx = Math.max(cheio[0], Math.min(cheio[0] + cheio[2] - w, cx - w / 2));
+      const ny = Math.max(cheio[1], Math.min(cheio[1] + cheio[3] - h, cy - h / 2));
+      vaiPara([nx, ny, Math.min(w, cheio[2]), Math.min(h, cheio[3])]);
+      const pr = nos.find((el) => el.dataset.g === fam && (el.dataset.st === 'livre' || el.dataset.st === 'tem')) ?? nos.find((el) => el.dataset.g === fam);
+      if (pr) mostra(pr.dataset.lqNo!);
+    }));
 
     // entrada: só quando o leque aparece na tela (o sol nasce, a mana sobe, os selos se carimbam)
     const svg = box.querySelector<SVGSVGElement>('.lq-svg')!;
@@ -288,6 +390,6 @@ const dados = { tecnicas: nos.map(({ t, s }) => ({ id: t.id, nome: t.nome, grupo
     // no celular o leque rola de lado: começa centrado no tronco
     const pal = box.querySelector<HTMLElement>('.lq-palco');
     let centrou = false;
-    if (pal) new ResizeObserver(() => { if (centrou || !pal.clientWidth) return; if (pal.scrollWidth > pal.clientWidth) pal.scrollLeft = (pal.scrollWidth - pal.clientWidth) / 2; centrou = true; }).observe(pal);
+    if (pal) new ResizeObserver(() => { pal.style.setProperty('--lq-w', `${pal.clientWidth}px`); if (centrou || !pal.clientWidth) return; if (pal.scrollWidth > pal.clientWidth) pal.scrollLeft = (pal.scrollWidth - pal.clientWidth) / 2; centrou = true; }).observe(pal);
   }
 </script>

@@ -1386,7 +1386,7 @@
   },
   {
    "nome": "jornada",
-   "texto": "Jornada de Trabalho: post de 500 caracteres, 1 por ciclo; paga o salário e produz",
+   "texto": "Jornada de Trabalho: post de 500 caracteres, até 3 por ciclo; paga e produz",
    "pasta": "economia",
    "opcoes": [
     {
@@ -1759,6 +1759,63 @@
       {
        "nome": "fosso",
        "texto": "Negociar no Fosso (sem imposto, ×1,5, vende Raros; ilegal)",
+       "obrigatoria": false
+      }
+     ]
+    },
+    {
+     "nome": "banca",
+     "texto": "Bancas de Mercadores da região onde você está (e a sua)",
+     "tag": null,
+     "opcoes": []
+    },
+    {
+     "nome": "banca-por",
+     "texto": "Mercador: põe um Recurso à venda na sua Banca",
+     "tag": null,
+     "opcoes": [
+      {
+       "nome": "recurso",
+       "texto": "O quê",
+       "obrigatoria": true
+      },
+      {
+       "nome": "quantidade",
+       "texto": "Quantos",
+       "obrigatoria": true
+      },
+      {
+       "nome": "preco",
+       "texto": "Yuls por unidade (de metade ao dobro do preço da região)",
+       "obrigatoria": true
+      }
+     ]
+    },
+    {
+     "nome": "banca-tirar",
+     "texto": "Mercador: tira um Recurso da sua Banca",
+     "tag": null,
+     "opcoes": [
+      {
+       "nome": "recurso",
+       "texto": "O quê",
+       "obrigatoria": true
+      }
+     ]
+    },
+    {
+     "nome": "banca-comprar",
+     "texto": "Compra de uma Banca de Mercador da região onde você está",
+     "tag": null,
+     "opcoes": [
+      {
+       "nome": "coisa",
+       "texto": "O quê, de quem e por quanto",
+       "obrigatoria": true
+      },
+      {
+       "nome": "quantidade",
+       "texto": "Quantos (padrão 1)",
        "obrigatoria": false
       }
      ]

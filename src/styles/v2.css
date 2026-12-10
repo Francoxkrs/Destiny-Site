@@ -481,4 +481,4 @@ html.ficha-aberta { overflow: hidden; }
 .ficha__texto li::marker { color: var(--blood); }
 
 /* aparelho leve: barras fixas sem desfoque do que passa por baixo (caro a cada quadro de rolagem) */
-.is-leve .tabs, .is-leve .tr-indice { backdrop-filter: none; background: rgba(10, 10, 11, 0.98); }
+.leve .tabs, .leve .tr-indice { background: rgba(10, 10, 11, 0.98); }

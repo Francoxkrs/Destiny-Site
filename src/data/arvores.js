@@ -15,6 +15,7 @@ import artifice from './trilhas/artifice.json';
 import sombras from './trilhas/sombras.json';
 import vazio from './trilhas/vazio.json';
 import { classesMago, slugify } from './canon.js';
+import { iconeDoNo } from './arvore-icones.js';
 
 export { regras };
 
@@ -47,7 +48,7 @@ export const arvores = [arcano, batalha, balistico, curandeiro, caos, conjurador
     colMin: Math.min(...cols),
     colMax: Math.max(...cols),
     linhaMax: Math.max(...linhas),
-    nos: t.nos.map((n) => ({ ...n, requer: n.requer ?? [] })),
+    nos: t.nos.map((n, i) => ({ ...n, requer: n.requer ?? [], ...iconeDoNo(t.slug, i, n.id) })),
   };
 });
 
